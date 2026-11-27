@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 222 63% 8%;
+  --foreground: 43 100% 95%;
+  --card: 222 50% 11%;
+  --border: 41 74% 68% / 0.28;
+  --ring: 41 74% 68%;
+  --muted: 222 40% 16%;
+  --muted-foreground: 43 30% 75%;
+  --accent: 41 74% 68% / 0.18;
+  --accent-foreground: 43 100% 95%;
+  color-scheme: dark;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1.5rem;
+}
+
+body {
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: radial-gradient(ellipse at 50% 0, #14264a, #080f20 60%) fixed;
+  color: hsl(var(--foreground));
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: rgb(232 196 119 / 0.28);
+  color: #fff8e7;
+}
+
+select option {
+  background: #0b1427;
+  color: #fff8e7;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080f20;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid #080f20;
+  border-radius: 999px;
+  background: rgb(232 196 119 / 0.35);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(232 196 119 / 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

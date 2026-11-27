@@ -1,0 +1,168 @@
+"use client";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, Heart, X } from "lucide-react";
+import { api } from "@/lib/client";
+import { MonitaWheel } from "@/components/monita/MonitaWheel";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import type { EventData } from "@/types";
+
+type Props = {
+  participants: EventData["participants"];
+  initialWants: string[];
+  initialAvoids: string[];
+  released: boolean;
+};
+
+export function MonitaPreferences({ participants, initialWants, initialAvoids, released }: Props) {
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<"preferences" | "wheel">("preferences");
+  const [wants, setWants] = useState(initialWants);
+  const [avoids, setAvoids] = useState(initialAvoids);
+  const [saved, setSaved] = useState(initialWants.length > 0 || initialAvoids.length > 0);
+  const [locked, setLocked] = useState(released);
+  const [wheelComplete, setWheelComplete] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => { setLocked(released); }, [released]);
+
+  const toggle = (name: string, type: "wants" | "avoids") => {
+    const setter = type === "wants" ? setWants : setAvoids;
+    const otherSetter = type === "wants" ? setAvoids : setWants;
+    const list = type === "wants" ? wants : avoids;
+    setter(list.includes(name) ? list.filter((item) => item !== name) : [...list, name]);
+    otherSetter((current) => current.filter((item) => item !== name));
+  };
+
+  const save = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await api<{ wants: string[]; avoids: string[] }>("/api/monita/preferences", {
+        method: "PUT",
+        body: { wants, avoids },
+      });
+      setWants(result.wants);
+      setAvoids(result.avoids);
+      setSaved(true);
+      setMessage("Сонголтыг хадгаллаа.");
+      setStep("wheel");
+    } catch (e: any) {
+      setMessage(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Button onClick={() => { setOpen(true); setStep("preferences"); setMessage(""); }}>
+          <Heart className="h-4 w-4" />{saved ? "Жагсаалтаа засах" : "Дуртай, дургүй хүмүүс"}
+        </Button>
+        {!open && message && <span className="text-sm text-gold" role="status"><Check className="mr-1 inline h-4 w-4" />{message}</span>}
+      </div>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#030711]/80 p-3 backdrop-blur-md sm:p-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="monita-preferences-title"
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
+              transition={{ type: "spring", stiffness: 280, damping: 26 }}
+              className="w-full max-w-3xl"
+            >
+              <Card className="max-h-[90vh] overflow-hidden border-gold/25 bg-[#0b1427]/95 p-0 shadow-[0_30px_100px_rgba(0,0,0,.65)]">
+                <header className="flex items-start justify-between gap-4 border-b border-white/10 bg-gradient-to-r from-gold/[.12] via-transparent to-burgundy/[.12] p-5 sm:p-7">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/30 bg-gold/10 text-gold"><Heart className="h-5 w-5" /></span>
+                    <div>
+                      <h2 id="monita-preferences-title" className="font-serif text-3xl text-gold">{step === "wheel" ? "Таны Монита хүрд" : "Дуртай, дургүй хүмүүс"}</h2>
+                      <p className="mt-1 text-sm text-ivory/65">
+                        {step === "wheel" ? "Хүрдийг эргүүлж албан ёсны Монита-гаа сонгоорой." : "Өөрт таалагддаг болон таалагддаггүй хүмүүсээ сонгоно уу."}
+                      </p>
+                      <p className="mt-2 text-xs text-ivory/50">
+                        {step === "wheel" ? "Таалагдсан хүн алтан, хүсэхгүй хүн улаан өнгөөр харагдана." : "Бусад оролцогч харахгүй. Зохион байгуулагч хослолд тань харгалзаж, хувийн хувцасны кодыг тусад нь илгээнэ."}
+                      </p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="icon" aria-label="Цонх хаах" onClick={() => setOpen(false)}><X className="h-5 w-5" /></Button>
+                </header>
+                <div className="max-h-[calc(90vh-180px)] overflow-y-auto p-5 sm:p-7">
+                  {step === "wheel" ? (
+                    <div className="space-y-4">
+                      {released && !wheelComplete ? (
+                        <p className="rounded-2xl border border-gold/20 bg-gold/[.06] p-5 text-center text-sm text-ivory/80">
+                          Таны хослол аль хэдийн тогтсон байна. Монита нээгдэхэд үр дүнгээ хараарай.
+                        </p>
+                      ) : (
+                        <MonitaWheel enabled onAssigned={() => { setLocked(true); setWheelComplete(true); }} />
+                      )}
+                      {!locked && (
+                        <div className="flex justify-center">
+                          <Button variant="outline" onClick={() => setStep("preferences")}>Сонголтоо засах</Button>
+                        </div>
+                      )}
+                    </div>
+                  ) : locked ? (
+                    <div className="rounded-2xl border border-gold/20 bg-gold/[.06] p-5 text-sm text-ivory/80">
+                      Таны Монита хослол тогтсон тул сонголтоо өөрчлөх боломжгүй.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <section className="rounded-2xl border border-gold/20 bg-gold/[.04] p-4">
+                          <h3 className="mb-1 flex items-center gap-2 font-semibold text-gold"><Heart className="h-4 w-4" />Таалагддаг хүмүүс</h3>
+                          <p className="mb-3 text-xs text-ivory/55">Хүсвэл хэд хэдэн хүнийг сонгож болно.</p>
+                          <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
+                            {participants.map(({ name }) => (
+                              <label key={name} className="flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm transition hover:border-gold/15 hover:bg-white/[.04]">
+                                <Checkbox checked={wants.includes(name)} onCheckedChange={() => toggle(name, "wants")} />
+                                <span>{name}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </section>
+                        <section className="rounded-2xl border border-rose-200/15 bg-rose-200/[.025] p-4">
+                          <h3 className="mb-1 flex items-center gap-2 font-semibold text-rose-200"><X className="h-4 w-4" />Таалагддаггүй хүмүүс</h3>
+                          <p className="mb-3 text-xs text-ivory/55">Улаанаар харагдана, хүрдээр сугалагдахгүй.</p>
+                          <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
+                            {participants.map(({ name }) => (
+                              <label key={name} className="flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm transition hover:border-rose-200/15 hover:bg-white/[.04]">
+                                <Checkbox checked={avoids.includes(name)} onCheckedChange={() => toggle(name, "avoids")} />
+                                <span>{name}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </section>
+                      </div>
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                        <p className="text-sm text-red-300" role="alert">{message}</p>
+                        <div className="ml-auto flex gap-2">
+                          <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>Болих</Button>
+                          <Button onClick={save} disabled={busy}>{busy ? "Хадгалж байна..." : "Хадгалаад үргэлжлүүлэх"}</Button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </Card>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
