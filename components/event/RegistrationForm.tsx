@@ -42,8 +42,8 @@ export function RegistrationForm({ onDone }: { onDone: (confirmed: boolean) => v
   };
 
   return (
-    <div className="flex min-h-[88vh] flex-col items-center justify-center gap-4 text-center">
-      <h2 className="font-serif text-5xl text-gold">Тавтай морил</h2>
+    <div className="mx-auto flex w-full max-w-lg flex-col items-center justify-start gap-4 py-8 text-center sm:min-h-[80svh] sm:justify-center sm:py-12">
+      <h2 className="font-serif text-4xl text-gold sm:text-5xl">Тавтай морил</h2>
       <p className="max-w-md text-ivory/80">Нэрээ сонгоод өөрийн имэйл хаягаа оруулж, нууц үгээ тохируулна уу.</p>
       <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-3 text-left" autoComplete="off" noValidate>
         <div className="rounded-lg border border-gold/25 bg-gradient-to-br from-gold/10 to-burgundy/20 p-4 text-sm leading-relaxed">

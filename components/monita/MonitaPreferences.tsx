@@ -72,7 +72,7 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, i
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#030711]/80 p-3 backdrop-blur-md sm:p-6"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[#030711]/80 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:p-6"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -88,23 +88,21 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, i
               transition={{ type: "spring", stiffness: 280, damping: 26 }}
               className={`w-full ${step === "wheel" ? "max-w-5xl" : "max-w-3xl"}`}
             >
-              <Card className="max-h-[92vh] overflow-hidden border-gold/25 bg-[#0b1427]/95 p-0 shadow-[0_30px_100px_rgba(0,0,0,.65)]">
-                <header className="flex items-start justify-between gap-4 border-b border-white/10 bg-gradient-to-r from-gold/[.12] via-transparent to-burgundy/[.12] p-5 sm:p-7">
+              <Card className="flex max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden border-gold/25 bg-[#0b1427]/95 p-0 shadow-[0_30px_100px_rgba(0,0,0,.65)] sm:max-h-[92dvh]">
+                <header className="flex shrink-0 items-start justify-between gap-3 border-b border-white/10 bg-gradient-to-r from-gold/[.12] via-transparent to-burgundy/[.12] p-4 sm:gap-4 sm:p-7">
                   <div className="flex items-start gap-3">
-                    <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/30 bg-gold/10 text-gold"><Heart className="h-5 w-5" /></span>
+                    <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold/30 bg-gold/10 text-gold sm:h-11 sm:w-11"><Heart className="h-5 w-5" /></span>
                     <div>
-                      <h2 id="monita-preferences-title" className="font-serif text-3xl text-gold">{step === "wheel" ? "Таны Монита хүрд" : "Монитагаа сонгох"}</h2>
-                      <p className="mt-1 text-sm text-ivory/65">
+                      <h2 id="monita-preferences-title" className="font-serif text-2xl text-gold sm:text-3xl">{step === "wheel" ? "Таны Монита хүрд" : "Монитагаа сонгох"}</h2>
+                      <p className="mt-1 text-sm leading-relaxed text-ivory/65">
                         {step === "wheel" ? "Хүрдний голд товшиж албан ёсны Монита-гаа сонгоорой." : "Өөрт таалагддаг болон таалагддаггүй хүмүүсээ сонгоно уу."}
                       </p>
-                      <p className="mt-2 text-xs text-ivory/50">
-                        {step === "wheel" ? "Таалагдсан хүн алтлаг, хүсэхгүй хүн улаан өнгөөр харагдана. Улаан хүн сугалаанд орохгүй." : "Таны сонголтыг зөвхөн зохион байгуулагч харна."}
-                      </p>
+                      {step === "wheel" && <p className="mt-2 text-xs text-ivory/50">Таалагдсан хүн алтлаг, хүсэхгүй хүн улаан өнгөөр харагдана. Улаан хүн сугалаанд орохгүй.</p>}
                     </div>
                   </div>
                   <Button variant="ghost" size="icon" aria-label="Цонх хаах" onClick={() => setOpen(false)}><X className="h-5 w-5" /></Button>
                 </header>
-                <div className="max-h-[calc(92vh-180px)] overflow-y-auto p-4 sm:p-6">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-6">
                   {step === "wheel" ? (
                     <div className="space-y-4">
                       {released && assignedReceiver ? (

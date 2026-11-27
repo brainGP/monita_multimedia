@@ -1105,7 +1105,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
       <AnimatePresence>
         {dialog && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#030711]/80 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#030711]/80 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:items-center sm:p-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -1119,9 +1119,9 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
               transition={{ type: "spring", stiffness: 280, damping: 26 }}
-              className="w-full max-w-md"
+              className="my-auto w-full max-w-md"
             >
-              <Card className="overflow-hidden border-gold/25 bg-[#0b1427]/95 p-0 shadow-[0_30px_100px_rgba(0,0,0,.65)]">
+              <Card className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border-gold/25 bg-[#0b1427]/95 p-0 shadow-[0_30px_100px_rgba(0,0,0,.65)]">
                 <div className="flex items-start gap-4 bg-gradient-to-br from-gold/[.12] to-transparent p-5 sm:p-6">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/25 bg-gold/10 text-gold"><CircleAlert className="h-5 w-5" /></span>
                   <div className="flex-1"><h2 id="organizer-confirm-title" className="font-serif text-2xl text-gold">Үйлдлээ баталгаажуулах</h2><p className="mt-2 text-sm leading-relaxed text-ivory/75">{dialog.text}</p></div>

@@ -29,7 +29,7 @@ export function MonitaReveal({ token, released }: Props) {
       <p className="mt-2 text-sm text-red-300">{err}</p>
       <AnimatePresence>
         {show && (
-          <motion.div role="dialog" aria-modal="true" aria-labelledby="monita-reveal-title" className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-[#03060e]/90 p-5 text-center backdrop-blur-xl sm:p-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div role="dialog" aria-modal="true" aria-labelledby="monita-reveal-title" className="fixed inset-0 z-50 flex min-h-[100dvh] flex-col items-start justify-start overflow-y-auto overscroll-contain bg-[#03060e]/90 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center backdrop-blur-xl sm:items-center sm:justify-center sm:p-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div animate={{ scale: phase === "done" ? .7 : 1.15, y: phase === "done" ? -20 : 0 }}><AnimatedGiftBox state={phase === "shake" ? "shake" : phase === "idle" ? "idle" : "open"} size={170} /></motion.div>
             {phase === "done" && (
               <motion.div initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 240, damping: 22 }} className="w-full max-w-lg rounded-3xl border border-gold/25 bg-gradient-to-br from-[#182748]/95 via-[#0d172b]/95 to-[#211b17]/95 p-6 shadow-[0_30px_100px_rgba(0,0,0,.65)] sm:p-8">

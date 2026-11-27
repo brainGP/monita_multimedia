@@ -11,25 +11,38 @@ export function PageChrome() {
   useEffect(() => {
     const update = () => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const active = document.activeElement;
+      const editing = active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        active instanceof HTMLSelectElement ||
+        (active instanceof HTMLElement && active.isContentEditable);
       setScroll(maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0);
-      setShowTop(window.scrollY > 420);
-      setShowCue(window.scrollY < 80 && maxScroll > 120);
+      setShowTop(!editing && window.scrollY > 420);
+      setShowCue(!editing && window.scrollY < 80 && maxScroll > 120);
     };
+    const handleFocusOut = () => window.requestAnimationFrame(update);
+    const visualViewport = window.visualViewport;
     const observer = new ResizeObserver(update);
     observer.observe(document.documentElement);
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", handleFocusOut);
+    visualViewport?.addEventListener("resize", update);
     update();
     return () => {
       observer.disconnect();
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", handleFocusOut);
+      visualViewport?.removeEventListener("resize", update);
     };
   }, []);
 
   return (
     <>
-      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[2px] bg-white/[.04]">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-40 h-[2px] bg-white/[.04]">
         <motion.div className="h-full origin-left bg-gradient-to-r from-gold/70 via-[#fff0bd] to-gold" style={{ scaleX: scroll / 100 }} />
       </div>
       {showCue && (
@@ -43,7 +56,7 @@ export function PageChrome() {
           whileHover={{ y: 3, scale: 1.04 }}
           whileTap={{ scale: 0.94 }}
           onClick={() => window.scrollBy({ top: window.innerHeight * 0.75, behavior: "smooth" })}
-          className="fixed bottom-5 left-1/2 z-40 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-gold/40 bg-[#111c31]/90 text-gold shadow-[0_8px_30px_rgba(0,0,0,.4)] backdrop-blur-xl transition-colors hover:bg-gold hover:text-navy sm:bottom-7"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-1/2 z-40 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-gold/40 bg-[#111c31]/90 text-gold shadow-[0_8px_30px_rgba(0,0,0,.4)] backdrop-blur-xl transition-colors hover:bg-gold hover:text-navy sm:bottom-[calc(env(safe-area-inset-bottom)+1.75rem)]"
         >
           <motion.span animate={{ y: [0, 3, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>
             <ArrowDown className="h-5 w-5" />
@@ -61,7 +74,7 @@ export function PageChrome() {
           whileHover={{ y: -3, scale: 1.04 }}
           whileTap={{ scale: 0.94 }}
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-5 left-1/2 z-40 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-gold/40 bg-[#111c31]/90 text-gold shadow-[0_8px_30px_rgba(0,0,0,.4)] backdrop-blur-xl transition-colors hover:bg-gold hover:text-navy sm:bottom-7"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-1/2 z-40 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-gold/40 bg-[#111c31]/90 text-gold shadow-[0_8px_30px_rgba(0,0,0,.4)] backdrop-blur-xl transition-colors hover:bg-gold hover:text-navy sm:bottom-[calc(env(safe-area-inset-bottom)+1.75rem)]"
         >
           <ArrowUp className="h-5 w-5" />
         </motion.button>

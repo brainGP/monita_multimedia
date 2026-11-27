@@ -15,16 +15,16 @@ import type { EventData } from "@/types";
 
 const fade = { initial: { opacity: 0, y: 28 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { duration: 0.7 } };
 export const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <motion.section {...fade} className="my-24"><h2 className="mb-6 text-center font-serif text-4xl text-gold sm:text-5xl">{title}</h2>{children}</motion.section>
+  <motion.section {...fade} className="my-16 sm:my-24"><h2 className="mb-6 text-center font-serif text-3xl text-gold sm:text-5xl">{title}</h2>{children}</motion.section>
 );
 
 export function EventHero({ monitaButton }: { monitaButton?: React.ReactNode }) {
   return (
-    <div className="flex min-h-[80vh] flex-col items-center justify-center gap-2 text-center">
+    <div className="flex min-h-[65svh] flex-col items-center justify-center gap-2 py-12 text-center sm:min-h-[80vh]">
       <p className="text-gold">Бүртгэл амжилттай! Таны оролцоо баталгаажлаа.</p>
-      <h1 className="font-serif text-5xl text-gold drop-shadow-[0_0_30px_rgba(232,196,119,.4)] sm:text-7xl">Бидний шинэ жил</h1>
+      <h1 className="font-serif text-4xl text-gold drop-shadow-[0_0_30px_rgba(232,196,119,.4)] sm:text-7xl">Бидний шинэ жил</h1>
       <p className="max-w-md text-ivory/80">Найзуудтайгаа өнгөрүүлэх нэгэн мартагдашгүй үдэш.</p>
-      <div className="mt-3 font-serif text-6xl text-snow sm:text-7xl">2026.12.04</div><p>12-р сарын 4–5</p>
+      <div className="mt-3 font-serif text-5xl text-snow sm:text-7xl">2026.12.04</div><p>12-р сарын 4–5</p>
       <CountdownTimer />
       {monitaButton && <div className="mt-5">{monitaButton}</div>}
     </div>);
@@ -76,7 +76,7 @@ export function ExpenseBreakdown({ payment, other }: { payment: EventData["payme
   const M = EVENT.money; const [copied, setCopied] = useState(false);
   return (
     <Section title="Баярын зардал">
-      <div className="text-center"><div className="font-serif text-7xl text-gold sm:text-8xl">{fmtMoney(M.perPerson)}</div><p className="mt-1">Нэг хүний төлбөр</p><p className="text-sm text-ivory/70">Шинэ жилийн баярын нэг хүний төлөх нийт дүн.</p></div>
+      <div className="text-center"><div className="font-serif text-5xl text-gold sm:text-8xl">{fmtMoney(M.perPerson)}</div><p className="mt-1">Нэг хүний төлбөр</p><p className="text-sm text-ivory/70">Шинэ жилийн баярын нэг хүний төлөх нийт дүн.</p></div>
       <Card className="mx-auto mt-6 max-w-xl">
         <Row a="Амралтын байрны түрээс" b={fmtMoney(M.rent)} /><Row a="Барьцаа төлбөр" b={fmtMoney(M.deposit)} />
         <Row a="Байранд орох үед төлөх нийт дүн" b={fmtMoney(M.rent + M.deposit)} strong />

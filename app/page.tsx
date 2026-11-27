@@ -46,8 +46,8 @@ export default function Home() {
           <motion.div key={stage} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
             {stage === "loading" && <div className="mt-24 space-y-4"><Skeleton className="mx-auto h-12 w-3/4" /><Skeleton className="mx-auto h-40 w-full" /></div>}
             {stage === "intro" && (
-              <div className="flex min-h-[90vh] flex-col items-center justify-center gap-4 text-center">
-                <h1 className="font-serif text-6xl tracking-widest text-gold drop-shadow-[0_0_40px_rgba(232,196,119,.4)] sm:text-8xl">Шинэ Жил 2027</h1>
+              <div className="flex min-h-[70svh] flex-col items-center justify-center gap-4 py-8 text-center sm:min-h-[90vh]">
+              <h1 className="font-serif text-5xl tracking-wide text-gold drop-shadow-[0_0_40px_rgba(232,196,119,.4)] sm:text-7xl sm:tracking-widest lg:text-8xl">Шинэ Жил 2027</h1>
                 <AnimatedGiftBox state={gift} />
                 <h2 className="font-serif text-2xl sm:text-3xl">Мултимедиа</h2>
                 <p className="max-w-md text-ivory/80">Өнгөрөх жилээ үдээд, шинэ жилээ алаад өгий!!!</p>

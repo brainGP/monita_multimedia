@@ -24,8 +24,13 @@ html {
   scroll-padding-top: 1.5rem;
 }
 
+html:focus-within {
+  scroll-behavior: auto;
+}
+
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
   background: radial-gradient(ellipse at 50% 0, #14264a, #080f20 60%) fixed;
   color: hsl(var(--foreground));

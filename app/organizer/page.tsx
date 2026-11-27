@@ -22,10 +22,10 @@ export default function Organizer() {
     </main>
   );
   return (
-    <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-[1600px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
       {authed ? <Dashboard onLogout={() => { setAuthed(false); setPw(""); }} /> : (
-        <form onSubmit={login} className="mx-auto mt-24 flex max-w-sm flex-col gap-3">
-          <h1 className="text-center font-serif text-4xl text-gold">Зохион байгуулагч</h1>
+        <form onSubmit={login} className="mx-auto mt-10 flex max-w-sm flex-col gap-3 sm:mt-24">
+          <h1 className="text-center font-serif text-3xl text-gold sm:text-4xl">Зохион байгуулагч</h1>
           <Label htmlFor="pw">Нууц үг</Label><Input id="pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} />
           <p className="min-h-5 text-sm text-red-300">{err}</p><Button disabled={busy}>Нэвтрэх</Button>
         </form>)}
