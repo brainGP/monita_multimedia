@@ -61,7 +61,7 @@ export function PageChrome() {
           whileHover={{ y: -3, scale: 1.04 }}
           whileTap={{ scale: 0.94 }}
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-gold/40 bg-[#111c31]/90 text-gold shadow-[0_8px_30px_rgba(0,0,0,.4)] backdrop-blur-xl transition-colors hover:bg-gold hover:text-navy sm:bottom-7 sm:right-7"
+          className="fixed bottom-5 left-1/2 z-40 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-gold/40 bg-[#111c31]/90 text-gold shadow-[0_8px_30px_rgba(0,0,0,.4)] backdrop-blur-xl transition-colors hover:bg-gold hover:text-navy sm:bottom-7"
         >
           <ArrowUp className="h-5 w-5" />
         </motion.button>

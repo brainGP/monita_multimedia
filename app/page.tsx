@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { api } from "@/lib/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/event/Skeleton";
+import { EventPageSkeleton } from "@/components/event/EventPageSkeleton";
 import { Snowfall } from "@/components/animations/Snowfall";
 import { AnimatedGiftBox } from "@/components/animations/AnimatedGiftBox";
 import { goldConfetti } from "@/components/animations/confetti";
@@ -54,7 +55,7 @@ export default function Home() {
               </div>)}
             {stage === "auth" && <RegistrationForm onDone={(c) => { api<{ name: string }>("/api/me").then((m) => setName(m.name)); setStage(c ? "event" : "confirm"); }} />}
             {stage === "confirm" && <ParticipationConfirmation name={name} onDone={() => setStage("event")} />}
-            {stage === "event" && !ev && <div className="mt-24 space-y-4"><Skeleton className="mx-auto h-12 w-3/4" /><Skeleton className="h-60 w-full" /></div>}
+            {stage === "event" && !ev && <EventPageSkeleton />}
             {stage === "event" && ev && (
               <>
                 <div className="flex items-center justify-between text-sm"><b className="text-gold">Шинэ Жил 2027</b><span>{ev.me.name} · <button className="text-gold underline" onClick={logout}>Гарах</button></span></div>

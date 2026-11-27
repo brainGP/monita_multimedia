@@ -4,13 +4,23 @@ import { api } from "@/lib/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/event/Skeleton";
 import { Dashboard } from "@/components/organizer/Dashboard";
 
 export default function Organizer() {
   const [authed, setAuthed] = useState<boolean | null>(null); const [pw, setPw] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => { api("/api/admin/data").then(() => setAuthed(true)).catch(() => setAuthed(false)); }, []);
   const login = async (e: React.FormEvent) => { e.preventDefault(); if (busy) return; setBusy(true); setErr(""); try { await api("/api/admin/login", { body: { password: pw } }); setAuthed(true); } catch (x: any) { setErr(x.message); } setBusy(false); };
-  if (authed === null) return <p className="py-24 text-center">Ачаалж байна...</p>;
+  if (authed === null) return (
+    <main role="status" aria-label="Зохион байгуулагчийн нэвтрэлт шалгаж байна" aria-busy="true" className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
+      <div className="mx-auto mt-20 max-w-sm space-y-4">
+        <Skeleton className="mx-auto h-10 w-64" />
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-12 w-full rounded-xl" />
+        <Skeleton className="h-11 w-full rounded-full" />
+      </div>
+    </main>
+  );
   return (
     <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
       {authed ? <Dashboard onLogout={() => { setAuthed(false); setPw(""); }} /> : (

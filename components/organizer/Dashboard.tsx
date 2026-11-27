@@ -32,6 +32,7 @@ import { api } from "@/lib/client";
 import { EVENT } from "@/config/event";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/event/Skeleton";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -106,6 +107,27 @@ function ProgressBar({ value }: { value: number }) {
       aria-valuenow={value}
     >
       <div className="h-full rounded-full bg-gradient-to-r from-[#f3d58f] to-gold transition-[width]" style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+function DashboardLoadingSkeleton() {
+  return (
+    <div role="status" aria-label="Зохион байгуулагчийн мэдээлэл ачаалж байна" aria-busy="true" className="mx-auto max-w-[1500px] space-y-6 pb-24">
+      <span className="sr-only">Зохион байгуулагчийн мэдээлэл ачаалж байна</span>
+      <div className="rounded-[1.75rem] border border-gold/20 bg-[#101a30] p-6">
+        <div className="flex items-center gap-4"><Skeleton className="h-12 w-12 rounded-2xl" /><div className="space-y-2"><Skeleton className="h-3 w-28" /><Skeleton className="h-8 w-56" /></div></div>
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-5 w-40" />)}</div>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-7">
+        <aside className="hidden space-y-2 lg:block">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}</aside>
+        <div className="space-y-5">
+          <div className="space-y-2"><Skeleton className="h-9 w-64" /><Skeleton className="h-4 w-80 max-w-full" /></div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
+          <Skeleton className="h-52 rounded-2xl" />
+          <div className="grid gap-4 md:grid-cols-2">{Array.from({ length: 2 }, (_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}</div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -197,12 +219,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
   }), [data, filter, q]);
 
   if (initialLoading && !data) {
-    return (
-      <div className="mx-auto max-w-3xl py-24 text-center">
-        <Sparkles className="mx-auto mb-4 h-7 w-7 animate-pulse text-gold" />
-        <p className="text-sm text-ivory/70">Зохион байгуулагчийн мэдээллийг ачаалж байна...</p>
-      </div>
-    );
+    return <DashboardLoadingSkeleton />;
   }
 
   if (!data) {
