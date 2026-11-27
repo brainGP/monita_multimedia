@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Heart, X } from "lucide-react";
 import { api } from "@/lib/client";
+import { MonitaAssignmentReveal } from "@/components/monita/MonitaAssignmentReveal";
 import { MonitaWheel } from "@/components/monita/MonitaWheel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,10 +14,11 @@ type Props = {
   participants: EventData["participants"];
   initialWants: string[];
   initialAvoids: string[];
+  initialAssignedReceiver: string | null;
   released: boolean;
 };
 
-export function MonitaPreferences({ participants, initialWants, initialAvoids, released }: Props) {
+export function MonitaPreferences({ participants, initialWants, initialAvoids, initialAssignedReceiver, released }: Props) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"preferences" | "wheel">("preferences");
   const [wants, setWants] = useState(initialWants);
@@ -24,10 +26,12 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, r
   const [saved, setSaved] = useState(initialWants.length > 0 || initialAvoids.length > 0);
   const [locked, setLocked] = useState(released);
   const [wheelComplete, setWheelComplete] = useState(false);
+  const [assignedReceiver, setAssignedReceiver] = useState(initialAssignedReceiver);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => { setLocked(released); }, [released]);
+  useEffect(() => { setAssignedReceiver(initialAssignedReceiver); }, [initialAssignedReceiver]);
 
   const toggle = (name: string, type: "wants" | "avoids") => {
     const setter = type === "wants" ? setWants : setAvoids;
@@ -61,7 +65,7 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, r
     <>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Button onClick={() => { setOpen(true); setStep("preferences"); setMessage(""); }}>
-          <Heart className="h-4 w-4" />{saved ? "Жагсаалтаа засах" : "Дуртай, дургүй хүмүүс"}
+          <Heart className="h-4 w-4" />{saved ? "Жагсаалтаа засах" : "ЭНИЙГ БӨГЛӨ"}
         </Button>
         {!open && message && <span className="text-sm text-gold" role="status"><Check className="mr-1 inline h-4 w-4" />{message}</span>}
       </div>
@@ -82,33 +86,42 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, r
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 16, scale: 0.98 }}
               transition={{ type: "spring", stiffness: 280, damping: 26 }}
-              className="w-full max-w-3xl"
+              className={`w-full ${step === "wheel" ? "max-w-5xl" : "max-w-3xl"}`}
             >
-              <Card className="max-h-[90vh] overflow-hidden border-gold/25 bg-[#0b1427]/95 p-0 shadow-[0_30px_100px_rgba(0,0,0,.65)]">
+              <Card className="max-h-[92vh] overflow-hidden border-gold/25 bg-[#0b1427]/95 p-0 shadow-[0_30px_100px_rgba(0,0,0,.65)]">
                 <header className="flex items-start justify-between gap-4 border-b border-white/10 bg-gradient-to-r from-gold/[.12] via-transparent to-burgundy/[.12] p-5 sm:p-7">
                   <div className="flex items-start gap-3">
                     <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/30 bg-gold/10 text-gold"><Heart className="h-5 w-5" /></span>
                     <div>
-                      <h2 id="monita-preferences-title" className="font-serif text-3xl text-gold">{step === "wheel" ? "Таны Монита хүрд" : "Дуртай, дургүй хүмүүс"}</h2>
+                      <h2 id="monita-preferences-title" className="font-serif text-3xl text-gold">{step === "wheel" ? "Таны Монита хүрд" : "Монитагаа сонгох"}</h2>
                       <p className="mt-1 text-sm text-ivory/65">
-                        {step === "wheel" ? "Хүрдийг эргүүлж албан ёсны Монита-гаа сонгоорой." : "Өөрт таалагддаг болон таалагддаггүй хүмүүсээ сонгоно уу."}
+                        {step === "wheel" ? "Хүрдний голд товшиж албан ёсны Монита-гаа сонгоорой." : "Өөрт таалагддаг болон таалагддаггүй хүмүүсээ сонгоно уу."}
                       </p>
                       <p className="mt-2 text-xs text-ivory/50">
-                        {step === "wheel" ? "Таалагдсан хүн алтан, хүсэхгүй хүн улаан өнгөөр харагдана." : "Бусад оролцогч харахгүй. Зохион байгуулагч хослолд тань харгалзаж, хувийн хувцасны кодыг тусад нь илгээнэ."}
+                        {step === "wheel" ? "Таалагдсан хүн алтлаг, хүсэхгүй хүн улаан өнгөөр харагдана. Улаан хүн сугалаанд орохгүй." : "Таны сонголтыг зөвхөн зохион байгуулагч харна."}
                       </p>
                     </div>
                   </div>
                   <Button variant="ghost" size="icon" aria-label="Цонх хаах" onClick={() => setOpen(false)}><X className="h-5 w-5" /></Button>
                 </header>
-                <div className="max-h-[calc(90vh-180px)] overflow-y-auto p-5 sm:p-7">
+                <div className="max-h-[calc(92vh-180px)] overflow-y-auto p-4 sm:p-6">
                   {step === "wheel" ? (
                     <div className="space-y-4">
-                      {released && !wheelComplete ? (
+                      {released && assignedReceiver ? (
+                        <MonitaAssignmentReveal receiver={assignedReceiver} />
+                      ) : released && !wheelComplete ? (
                         <p className="rounded-2xl border border-gold/20 bg-gold/[.06] p-5 text-center text-sm text-ivory/80">
                           Таны хослол аль хэдийн тогтсон байна. Монита нээгдэхэд үр дүнгээ хараарай.
                         </p>
                       ) : (
-                        <MonitaWheel enabled onAssigned={() => { setLocked(true); setWheelComplete(true); }} />
+                        <MonitaWheel
+                          enabled
+                          onAssigned={(receiver) => {
+                            setAssignedReceiver(receiver);
+                            setLocked(true);
+                            setWheelComplete(true);
+                          }}
+                        />
                       )}
                       {!locked && (
                         <div className="flex justify-center">
@@ -117,9 +130,11 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, r
                       )}
                     </div>
                   ) : locked ? (
-                    <div className="rounded-2xl border border-gold/20 bg-gold/[.06] p-5 text-sm text-ivory/80">
-                      Таны Монита хослол тогтсон тул сонголтоо өөрчлөх боломжгүй.
-                    </div>
+                    assignedReceiver
+                      ? <MonitaAssignmentReveal receiver={assignedReceiver} />
+                      : <div className="rounded-2xl border border-gold/20 bg-gold/[.06] p-5 text-sm text-ivory/80">
+                          Таны Монита хослол тогтсон тул сонголтоо өөрчлөх боломжгүй.
+                        </div>
                   ) : (
                     <>
                       <div className="grid gap-4 md:grid-cols-2">

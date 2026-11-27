@@ -33,17 +33,22 @@ export function PageChrome() {
         <motion.div className="h-full origin-left bg-gradient-to-r from-gold/70 via-[#fff0bd] to-gold" style={{ scaleX: scroll / 100 }} />
       </div>
       {showCue && (
-        <motion.div
+        <motion.button
+          type="button"
+          aria-label="Доош гүйлгэх"
+          title="Доош гүйлгэх"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
-          className="pointer-events-none fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#0b1427]/85 px-4 py-2 text-xs text-ivory/70 shadow-xl backdrop-blur-md"
+          whileHover={{ y: 3, scale: 1.04 }}
+          whileTap={{ scale: 0.94 }}
+          onClick={() => window.scrollBy({ top: window.innerHeight * 0.75, behavior: "smooth" })}
+          className="fixed bottom-5 left-1/2 z-40 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-gold/40 bg-[#111c31]/90 text-gold shadow-[0_8px_30px_rgba(0,0,0,.4)] backdrop-blur-xl transition-colors hover:bg-gold hover:text-navy sm:bottom-7"
         >
-          <span>Доош гүйлгэн танилцаарай</span>
           <motion.span animate={{ y: [0, 3, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>
-            <ArrowDown className="h-3.5 w-3.5 text-gold" />
+            <ArrowDown className="h-5 w-5" />
           </motion.span>
-        </motion.div>
+        </motion.button>
       )}
       {showTop && (
         <motion.button

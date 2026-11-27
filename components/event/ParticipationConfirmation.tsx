@@ -22,7 +22,7 @@ export function ParticipationConfirmation({ name, onDone }: { name: string; onDo
         <p className="mt-3 leading-relaxed">Энэ жилийн шинэ жилийн баярыг хамтдаа тэмдэглэх гэж байгаадаа баяртай байна.</p>
       </motion.div>
       <p className="max-w-md rounded-lg border border-gold/20 bg-gold/5 p-4 text-sm text-ivory/75">
-        Оролцоо баталгаажсаны дараа дуртай, дургүй хүмүүсээ тэмдэглээрэй. Бусад оролцогч таны жагсаалтыг харахгүй. Хүрд болон зохион байгуулагч хос сонгохдоо харгалзана. Хувийн хувцасны кодыг зохион байгуулагч тусад нь өгнө.
+        Оролцоо баталгаажсаны дараа дуртай, дургүй хүмүүсээ тэмдэглээрэй. Бусад оролцогч таны жагсаалтыг харахгүй. Monita болон Partner хос сонгохдоо харгалзана. DRESS CODE өгнө.
       </p>
       <p className="text-sm text-red-300">{err}</p>
       <Button onClick={go} disabled={busy}>Оролцоогоо баталгаажуулах</Button>

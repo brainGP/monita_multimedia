@@ -1,9 +1,37 @@
-export const emailConfigured = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+import nodemailer from "nodemailer";
+
+const getGmailCredentials = () => {
+  const user = process.env.GMAIL_USER?.trim();
+  const password = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+  return user && password ? { user, password } : null;
+};
+
+const resendConfigured = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+
+export const emailConfigured = () => !!getGmailCredentials() || resendConfigured();
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[char]!));
 
 async function sendEmail(to: string, subject: string, html: string) {
+  const gmail = getGmailCredentials();
+  if (gmail) {
+    const transporter = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: gmail,
+    });
+    const result = await transporter.sendMail({
+      from: process.env.EMAIL_FROM || gmail.user,
+      to,
+      subject,
+      html,
+    });
+    return result.accepted.length > 0 && result.rejected.length === 0;
+  }
+
+  if (!resendConfigured()) return false;
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },

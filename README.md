@@ -15,7 +15,8 @@ Next.js 14 (App Router) + TypeScript + Tailwind + shadcn/ui-style components + F
 | `AUTH_SECRET` | run `openssl rand -base64 32` and paste the result |
 | `ADMIN_PASSWORD` | choose a long random password (only you, the organizer, know it) |
 | `APP_URL` | `http://localhost:3000` locally; the final public HTTPS URL after deploying (used in email links) |
-| `RESEND_API_KEY`, `EMAIL_FROM` | optional. resend.com → API Keys; verify a sending domain, then use e.g. `Шинэ Жил 2027 <invite@yourdomain.com>`. Without them, no email is sent and the organizer panel shows each person's private link to send manually (e.g. via Messenger) |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | send directly from your Gmail account. Enable 2-Step Verification in your Google Account, then create an App Password; use that password here, not your regular Gmail password. |
+| `EMAIL_FROM` | optional for Gmail (defaults to `GMAIL_USER`; if set, use the same Gmail address). Alternatively, use Resend with `RESEND_API_KEY` and a sender address on a verified domain. |
 
 ## Security model
 - Participants select their preloaded name, enter their own email, and set a password on first sign-in. Passwords are stored as scrypt hashes; sign-in only shows non-secret event info.
@@ -37,7 +38,8 @@ Next.js 14 (App Router) + TypeScript + Tailwind + shadcn/ui-style components + F
    - `AUTH_SECRET` — generate a new production-only secret with `openssl rand -base64 32`
    - `ADMIN_PASSWORD` — use a strong, unique organizer password, not a local/test password
    - `APP_URL` — the final public HTTPS URL with no trailing slash (for example, your production Vercel domain or custom domain)
-   - `RESEND_API_KEY` and `EMAIL_FROM` if email delivery is required; verify the sender domain with Resend first
+   - `GMAIL_USER` and `GMAIL_APP_PASSWORD` to send from your Gmail account. In Google Account Security, enable 2-Step Verification and create an App Password; never use your regular password. Optionally set `EMAIL_FROM` to a display name with the same Gmail address, e.g. `Монита <you@gmail.com>`.
+   - Alternatively, set `RESEND_API_KEY` and `EMAIL_FROM` for Resend after verifying your sender domain. If both services are configured, Gmail is used.
 5. In MongoDB Atlas, create a database user with a strong password and allow connections from Vercel. Standard Vercel deployments may not have fixed outbound IPs; if using Atlas `0.0.0.0/0`, be aware this allows connections from any IP and compensate with a strong database password and database-scoped permissions.
 6. Deploy, then use the production URL to verify the participant page, `/organizer` login, registration, and the database-backed APIs. Confirm email delivery with a test before inviting everyone.
 7. If environment variables change, redeploy so the new values are applied.

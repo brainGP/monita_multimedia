@@ -2,7 +2,7 @@ export type Dress = { theme: string; colors: string[]; description: string; clot
 export type Payment = { bank: string; account: string; owner: string; memo: string; due: string | null };
 export type Flags = { registrationOpen: boolean; invitationsPublished: boolean; dressPublished: boolean; monitaWheelOpen: boolean; monitaReleased: boolean };
 export type EventData = {
-  me: { name: string; confirmed: boolean; wish?: string | null; dressCode?: string | null; monitaWants: string[]; monitaAvoids: string[]; monitaAssigned: boolean };
+  me: { name: string; confirmed: boolean; wish?: string | null; dressCode?: string | null; monitaWants: string[]; monitaAvoids: string[]; monitaAssigned: boolean; monitaReceiver: string | null };
   flags: Flags; dress: Dress | null; payment: Payment | null;
   announcements: { id: string; text: string; at: string }[];
   activities: { id: string; time: string; title: string }[];

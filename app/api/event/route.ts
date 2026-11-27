@@ -2,7 +2,7 @@ import { cols, getSettings } from "@/lib/db";
 import { currentParticipant } from "@/lib/auth";
 import { ok, fail, publicErr } from "@/lib/http";
 
-// Never returns emails, tokens, assignments or other people's private data.
+// Never returns emails, tokens, or anyone else's private assignments.
 export async function GET() {
   try {
     const p = await currentParticipant();
@@ -17,6 +17,7 @@ export async function GET() {
         dressCode: s.dressPublished ? p.dressCode ?? null : null,
         monitaWants: p.monitaWants ?? [], monitaAvoids: p.monitaAvoids ?? [],
         monitaAssigned: !!assignment?.map[p.name],
+        monitaReceiver: assignment?.map[p.name] ?? null,
       },
       flags: { registrationOpen: s.registrationOpen, invitationsPublished: s.invitationsPublished, dressPublished: s.dressPublished, monitaWheelOpen: s.monitaWheelOpen, monitaReleased: s.monitaReleased },
       dress: s.dressPublished ? s.dress : null,

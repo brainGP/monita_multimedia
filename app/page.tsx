@@ -63,6 +63,7 @@ export default function Home() {
                     participants={ev.participants.filter((p) => p.name !== ev.me.name)}
                     initialWants={ev.me.monitaWants}
                     initialAvoids={ev.me.monitaAvoids}
+                    initialAssignedReceiver={ev.me.monitaReceiver}
                     released={ev.flags.monitaReleased || ev.me.monitaAssigned}
                   />
                 } />

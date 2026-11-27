@@ -47,7 +47,7 @@ export function RegistrationForm({ onDone }: { onDone: (confirmed: boolean) => v
       <p className="max-w-md text-ivory/80">Нэрээ сонгоод өөрийн имэйл хаягаа оруулж, нууц үгээ тохируулна уу.</p>
       <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-3 text-left" autoComplete="off" noValidate>
         <div className="rounded-lg border border-gold/25 bg-gradient-to-br from-gold/10 to-burgundy/20 p-4 text-sm leading-relaxed">
-          <b className="mb-1 block text-gold">Анхаарах зүйл</b>
+          <b className="mb-1 block text-gold">Анхаарах!!!</b>
           Имэйл хаягийг урилга болон арга хэмжээний мэдээлэл илгээхэд ашиглана. Нууц үгээ найзууддаа бүү хэлээрэй. Амжилт GUYZZZ
         </div>
         <div className="space-y-1.5">

@@ -12,7 +12,7 @@ export default function Organizer() {
   const login = async (e: React.FormEvent) => { e.preventDefault(); if (busy) return; setBusy(true); setErr(""); try { await api("/api/admin/login", { body: { password: pw } }); setAuthed(true); } catch (x: any) { setErr(x.message); } setBusy(false); };
   if (authed === null) return <p className="py-24 text-center">Ачаалж байна...</p>;
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
       {authed ? <Dashboard onLogout={() => { setAuthed(false); setPw(""); }} /> : (
         <form onSubmit={login} className="mx-auto mt-24 flex max-w-sm flex-col gap-3">
           <h1 className="text-center font-serif text-4xl text-gold">Зохион байгуулагч</h1>

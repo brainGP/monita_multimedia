@@ -1,143 +1,363 @@
 "use client";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CircleHelp, Copy, Download, Mail, Plus, Trash2, X } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  ClipboardList,
+  Copy,
+  Download,
+  FileText,
+  Heart,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  MapPin,
+  Plus,
+  RefreshCw,
+  Search,
+  Send,
+  Settings2,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import { api } from "@/lib/client";
-import { EVENT, fmtMoney } from "@/config/event";
+import { EVENT } from "@/config/event";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import type { Dress, Payment } from "@/types";
+import type { SettingsDoc } from "@/lib/db";
 
-type P = { id: string; name: string; email: string | null; confirmed: boolean; paid: boolean; registeredAt: string | null; inviteStatus: string | null; revealed: boolean; wish: string | null; dressCode: string | null; monitaWants: string[]; monitaAvoids: string[]; gender: "woman" | "man" | "undisclosed" };
-type D = { settings: any; participants: P[]; hasAssignments: boolean; assignmentMap: Record<string, string> | null; assignmentSpun: string[]; emailConfigured: boolean };
-type Tab = "overview" | "people" | "program" | "dress" | "monita";
+type Participant = {
+  id: string;
+  name: string;
+  email: string | null;
+  confirmed: boolean;
+  paid: boolean;
+  registeredAt: string | null;
+  inviteStatus: string | null;
+  revealed: boolean;
+  wish: string | null;
+  dressCode: string | null;
+  monitaWants: string[];
+  monitaAvoids: string[];
+  gender: "woman" | "man" | "undisclosed";
+};
+
+type DashboardData = {
+  settings: SettingsDoc;
+  participants: Participant[];
+  hasAssignments: boolean;
+  assignmentMap: Record<string, string> | null;
+  assignmentSpun: string[];
+  emailConfigured: boolean;
+};
+
+type Tab = "overview" | "people" | "monita" | "communications" | "dress" | "program";
+type Notice = { text: string; tone: "success" | "error" };
+
+const navigation: { key: Tab; label: string; caption: string; icon: typeof LayoutDashboard }[] = [
+  { key: "overview", label: "Хянах самбар", caption: "Бэлтгэлийн тойм", icon: LayoutDashboard },
+  { key: "people", label: "Оролцогчид", caption: "Нэрс ба сонголт", icon: Users },
+  { key: "monita", label: "Монита хослол", caption: "Оноолт удирдах", icon: Sparkles },
+  { key: "communications", label: "Илгээлт", caption: "Урилга ба имэйл", icon: Send },
+  { key: "dress", label: "Хувцаслалт", caption: "Нийт ба хувийн код", icon: BadgeCheck },
+  { key: "program", label: "Арга хэмжээ", caption: "Хөтөлбөр ба мэдээлэл", icon: CalendarDays },
+];
+
+const titles: Record<Tab, { title: string; description: string }> = {
+  overview: { title: "Бэлтгэлийн тойм", description: "Арга хэмжээний явцыг нэг дороос хараад дараагийн ажлаа сонгоорой." },
+  people: { title: "Оролцогчид", description: "Имэйл болон оролцогчдын Монита хүсэлтийг удирдана." },
+  monita: { title: "Монита хослол", description: "Хүсэлтийг харж, нэрсийг сонгох эсвэл чирж хослуулна." },
+  communications: { title: "Урилга ба илгээлт", description: "Хувийн холбоос, арга хэмжээний мэдээллийг нэг газраас илгээнэ." },
+  dress: { title: "Хувцаслалтын мэдээлэл", description: "Нийт хувцаслалтын код болон хүн бүрийн хувийн кодыг тохируулна." },
+  program: { title: "Арга хэмжээний мэдээлэл", description: "Зарлал, хөтөлбөр, зураг болон төлбөрийн мэдээллээ засна." },
+};
 
 const emptyDress: Dress = { theme: "", colors: [], description: "", clothing: "", accessories: "", images: [] };
 const emptyPay: Payment = { bank: "", account: "", owner: "", memo: "", due: null };
+const eventDate = new Intl.DateTimeFormat("mn-MN", {
+  dateStyle: "long",
+  timeZone: "Asia/Ulaanbaatar",
+}).format(new Date(EVENT.startISO));
+
+function errorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
+}
+
+function ProgressBar({ value }: { value: number }) {
+  return (
+    <div
+      className="h-2 overflow-hidden rounded-full bg-white/10"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={value}
+    >
+      <div className="h-full rounded-full bg-gradient-to-r from-[#f3d58f] to-gold transition-[width]" style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+function StateBadge({ children, ready = false }: { children: ReactNode; ready?: boolean }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+      ready ? "border-emerald-300/20 bg-emerald-400/10 text-emerald-200" : "border-amber-200/20 bg-amber-300/10 text-amber-100"
+    }`}>
+      {ready ? <Check className="h-3 w-3" /> : <CircleAlert className="h-3 w-3" />}
+      {children}
+    </span>
+  );
+}
+
 export function Dashboard({ onLogout }: { onLogout: () => void }) {
-  const [d, setD] = useState<D | null>(null);
-  const [tab, setTab] = useState<Tab>("monita");
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [tab, setTab] = useState<Tab>("overview");
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"all" | "reg" | "unreg">("all");
-  const [msg, setMsg] = useState("");
+  const [filter, setFilter] = useState<"all" | "email" | "missing">("all");
+  const [recipientQuery, setRecipientQuery] = useState("");
   const [links, setLinks] = useState<{ name: string; link: string }[]>([]);
   const [dress, setDress] = useState<Dress>(emptyDress);
   const [pay, setPay] = useState<Payment>(emptyPay);
+  const [photosText, setPhotosText] = useState("");
   const [newName, setNewName] = useState("");
   const [note, setNote] = useState("");
-  const [act, setAct] = useState({ time: "", title: "" });
-  const [other, setOther] = useState(0);
-  const [refunded, setRefunded] = useState(0);
+  const [activity, setActivity] = useState({ time: "", title: "" });
   const [draftMap, setDraftMap] = useState<Record<string, string>>({});
-  const [dlg, setDlg] = useState<{ text: string; run: () => void } | null>(null);
-  const [selectedReceiver, setSelectedReceiver] = useState("");
+  const [dialog, setDialog] = useState<{ text: string; run: () => void } | null>(null);
   const [sendingParticipant, setSendingParticipant] = useState("");
+  const [sendingInvitations, setSendingInvitations] = useState(false);
   const [sendingDetails, setSendingDetails] = useState(false);
+  const [savingParticipant, setSavingParticipant] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const r = await api<D>("/api/admin/data");
-      setD(r);
-      setDress({ ...emptyDress, ...r.settings.dress });
-      setPay({ ...emptyPay, ...(r.settings.payment ?? {}) });
-      setOther(r.settings.otherExpenses);
-      setRefunded(r.settings.depositRefunded);
-      setDraftMap(r.assignmentMap ?? {});
-    } catch (e: any) {
-      if (/Эрх/.test(e.message)) onLogout();
-      else setMsg(e.message);
+      const result = await api<DashboardData>("/api/admin/data");
+      setData(result);
+      setDress({ ...emptyDress, ...result.settings.dress });
+      setPay({ ...emptyPay, ...(result.settings.payment ?? {}) });
+      setPhotosText(result.settings.photos.join("\n"));
+      setDraftMap(result.assignmentMap ?? {});
+      setLoadError("");
+    } catch (error) {
+      const message = errorMessage(error, "Мэдээлэл ачаалж чадсангүй.");
+      if (message.includes("Эрх")) onLogout();
+      else setLoadError(message);
+    } finally {
+      setInitialLoading(false);
     }
   }, [onLogout]);
 
-  useEffect(() => { load(); }, [load]);
-  const run = async (fn: () => Promise<any>, okMsg = "Хадгаллаа.") => {
-    try { const r = await fn(); setMsg(okMsg); await load(); return r; } catch (e: any) { setMsg(e.message); }
+  useEffect(() => { void load(); }, [load]);
+
+  const notify = (text: string, tone: Notice["tone"] = "success") => setNotice({ text, tone });
+
+  const run = async <T,>(fn: () => Promise<T>, successText = "Хадгаллаа."): Promise<T | undefined> => {
+    try {
+      const result = await fn();
+      notify(successText);
+      await load();
+      return result;
+    } catch (error) {
+      notify(errorMessage(error, "Үйлдэл амжилтгүй боллоо."), "error");
+      return undefined;
+    }
   };
-  const put = (body: object, m?: string) => run(() => api("/api/admin/settings", { method: "PUT", body }), m);
-  const ask = (text: string, fn: () => void) => setDlg({ text, run: fn });
 
-  const rows = useMemo(() => (d?.participants ?? []).filter((p) =>
-    (!q || (p.name + (p.email ?? "") + (p.wish ?? "")).toLowerCase().includes(q.toLowerCase())) &&
-    (filter === "all" || (filter === "reg") === !!p.email)
-  ), [d, q, filter]);
+  const put = (body: object, successText?: string) =>
+    run(() => api("/api/admin/settings", { method: "PUT", body }), successText);
 
-  if (!d) return <p className="py-20 text-center">Ачаалж байна...</p>;
-  const s = d.settings;
-  const ps = d.participants;
-  const total = EVENT.money.perPerson * ps.length;
-  const reg = ps.filter((p) => p.email).length;
-  const conf = ps.filter((p) => p.confirmed).length;
-  const paid = ps.filter((p) => p.paid).length;
-  const rev = ps.filter((p) => p.revealed).length;
-  const sent = ps.filter((p) => p.inviteStatus === "sent").length;
-  const collected = paid * EVENT.money.perPerson;
-  const Tog = ({ k, on, off }: { k: string; on: string; off: string }) => (
-    <Button size="sm" variant={s[k] ? "default" : "outline"} onClick={() => put({ [k]: !s[k] })}>{s[k] ? on : off}</Button>
-  );
+  const ask = (text: string, action: () => void) => setDialog({ text, run: action });
 
-  const copyEmails = () => navigator.clipboard?.writeText(ps.filter((p) => p.email).map((p) => p.email).join(", "));
-  const assignedNames = Object.values(draftMap);
-  const availableReceivers = ps.filter((person) => !assignedNames.includes(person.name));
-  const spunNames = new Set(d.assignmentSpun ?? []);
-  const assignmentComplete = ps.length >= 3 &&
-    Object.keys(draftMap).length === ps.length &&
-    assignedNames.length === ps.length &&
-    new Set(assignedNames).size === ps.length &&
-    ps.every((p) => draftMap[p.name] && draftMap[p.name] !== p.name);
-  const savedMap = d.assignmentMap ?? {};
+  const rows = useMemo(() => (data?.participants ?? []).filter((person) => {
+    const query = q.trim().toLowerCase();
+    const searchText = [
+      person.name,
+      person.email ?? "",
+      person.wish ?? "",
+      ...person.monitaWants,
+      ...person.monitaAvoids,
+    ].join(" ").toLowerCase();
+    return (!query || searchText.includes(query)) &&
+      (filter === "all" || (filter === "email" ? !!person.email : !person.email));
+  }), [data, filter, q]);
+
+  if (initialLoading && !data) {
+    return (
+      <div className="mx-auto max-w-3xl py-24 text-center">
+        <Sparkles className="mx-auto mb-4 h-7 w-7 animate-pulse text-gold" />
+        <p className="text-sm text-ivory/70">Зохион байгуулагчийн мэдээллийг ачаалж байна...</p>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="mx-auto max-w-xl py-20">
+        <Card className="space-y-4 text-center">
+          <CircleAlert className="mx-auto h-8 w-8 text-rose-200" />
+          <h1 className="font-serif text-3xl text-gold">Хянах самбарыг нээж чадсангүй</h1>
+          <p className="text-sm text-ivory/70">{loadError || "Холболтоо шалгаад дахин оролдоно уу."}</p>
+          <Button onClick={() => { setInitialLoading(true); void load(); }}>Дахин ачаалах</Button>
+        </Card>
+      </div>
+    );
+  }
+
+  const settings = data.settings;
+  const participants = data.participants;
+  const savedMap = data.assignmentMap ?? {};
   const savedReceivers = Object.values(savedMap);
-  const savedAssignmentsComplete = d.hasAssignments &&
-    Object.keys(savedMap).length === ps.length &&
-    new Set(savedReceivers).size === ps.length &&
-    ps.every((p) => savedMap[p.name] && savedMap[p.name] !== p.name && ps.some((other) => other.name === savedMap[p.name]));
-  const draftMatchesSaved = ps.every((person) => draftMap[person.name] === savedMap[person.name]) &&
+  const spunNames = new Set(data.assignmentSpun);
+  const emailCount = participants.filter((person) => person.email).length;
+  const missingEmails = participants.filter((person) => !person.email);
+  const missingDressCodes = participants.filter((person) => !person.dressCode?.trim());
+  const invitationSentCount = participants.filter((person) => person.inviteStatus === "sent").length;
+  const draftAssignmentCount = participants.filter((person) => !!draftMap[person.name]).length;
+  const savedAssignmentsComplete = data.hasAssignments &&
+    Object.keys(savedMap).length === participants.length &&
+    savedReceivers.length === participants.length &&
+    new Set(savedReceivers).size === participants.length &&
+    participants.every((person) =>
+      !!savedMap[person.name] &&
+      savedMap[person.name] !== person.name &&
+      participants.some((candidate) => candidate.name === savedMap[person.name]),
+    );
+  const draftAssignmentsComplete = participants.length >= 3 &&
+    Object.keys(draftMap).length === participants.length &&
+    participants.every((person) => !!draftMap[person.name] && draftMap[person.name] !== person.name) &&
+    new Set(Object.values(draftMap)).size === participants.length;
+  const draftMatchesSaved = participants.every((person) => draftMap[person.name] === savedMap[person.name]) &&
     Object.keys(draftMap).length === Object.keys(savedMap).length;
-  const missingEmails = ps.filter((p) => !p.email);
-  const missingDressCodes = ps.filter((p) => !p.dressCode?.trim());
-  const detailsReady = d.emailConfigured && savedAssignmentsComplete && draftMatchesSaved &&
-    missingEmails.length === 0 && missingDressCodes.length === 0 && !!s.dress.colors?.length;
+  const missingDressColors = !settings.dress.colors?.length;
+
+  const canSendIndividual = (person: Participant) =>
+    data.emailConfigured &&
+    !!person.email &&
+    !!person.dressCode?.trim() &&
+    !missingDressColors &&
+    !!savedMap[person.name] &&
+    savedMap[person.name] !== person.name &&
+    draftMap[person.name] === savedMap[person.name];
+
+  const readyRecipientCount = participants.filter(canSendIndividual).length;
+  const allDetailsReady = data.emailConfigured &&
+    savedAssignmentsComplete &&
+    draftMatchesSaved &&
+    missingEmails.length === 0 &&
+    missingDressCodes.length === 0 &&
+    !missingDressColors;
+  const assignedReceiverNames = new Set(Object.values(draftMap));
+  const availableReceivers = participants.filter((person) => !assignedReceiverNames.has(person.name));
+  const filteredRecipients = participants.filter((person) => {
+    const query = recipientQuery.trim().toLowerCase();
+    return !query || `${person.name} ${person.email ?? ""}`.toLowerCase().includes(query);
+  });
+  const savedAssignmentCount = Object.keys(savedMap).filter((name) => !!savedMap[name]).length;
+  const checks = [
+    { done: emailCount === participants.length && participants.length > 0, label: "Имэйл хаяг бүрэн" },
+    { done: savedAssignmentsComplete && draftMatchesSaved, label: "Монита хослол хадгалсан" },
+    { done: missingDressCodes.length === 0 && !missingDressColors, label: "Хувцаслалтын код бэлэн" },
+    { done: data.emailConfigured, label: "Имэйл үйлчилгээ тохируулсан" },
+  ];
+  const preparationPercent = Math.round(checks.filter((check) => check.done).length / checks.length * 100);
+  const currentPage = titles[tab];
+  const inviteCandidates = participants.filter((person) => person.email);
 
   const sendFinalDetails = async () => {
     setSendingDetails(true);
-    setMsg("Хувийн мэдээлэлтэй имэйл илгээж байна...");
+    notify("Бүх оролцогчид хувийн мэдээллийг илгээж байна...");
     try {
-      const result = await api<{ sent: number; failed: number; total: number; failedNames: string[] }>("/api/admin/event-details", { method: "POST", body: {} });
+      const result = await api<{ sent: number; failed: number; total: number; failedNames: string[] }>(
+        "/api/admin/event-details",
+        { method: "POST", body: {} },
+      );
       await load();
-      setMsg(result.failed
-        ? `Илгээсэн: ${result.sent}/${result.total}. Илгээгдээгүй: ${result.failedNames.join(", ")}`
-        : `${result.sent} оролцогчид хувийн мэдээллийг амжилттай илгээлээ.`);
-    } catch (error: any) {
-      setMsg(error.message);
+      notify(result.failed
+        ? `Илгээсэн ${result.sent}/${result.total}. Амжилтгүй: ${result.failedNames.join(", ")}`
+        : `${result.sent} оролцогчид хувийн мэдээллийг илгээлээ.`);
+    } catch (error) {
+      notify(errorMessage(error, "Имэйл илгээхэд алдаа гарлаа."), "error");
     } finally {
       setSendingDetails(false);
     }
   };
 
-  const sendParticipantDetails = async (person: P) => {
+  const sendParticipantDetails = async (person: Participant) => {
     setSendingParticipant(person.name);
-    setMsg(`${person.name}-д имэйл илгээж байна...`);
+    notify(`${person.name}-д имэйл илгээж байна...`);
     try {
-      const result = await api<{ sent: number; failed: number }>("/api/admin/event-details", { method: "POST", body: { participantId: person.id } });
-      setMsg(result.failed
+      const result = await api<{ sent: number; failed: number }>(
+        "/api/admin/event-details",
+        { method: "POST", body: { participantId: person.id } },
+      );
+      notify(result.failed
         ? `${person.name}-д имэйл илгээж чадсангүй.`
-        : `${person.name}-д хувийн мэдээллийг имэйлээр илгээлээ.`);
-    } catch (error: any) {
-      setMsg(`${person.name}-д имэйл илгээж чадсангүй: ${error.message}`);
+        : `${person.name}-д хувийн мэдээллийг илгээлээ.`);
+    } catch (error) {
+      notify(`${person.name}-д имэйл илгээж чадсангүй: ${errorMessage(error, "Алдаа гарлаа.")}`, "error");
     } finally {
       setSendingParticipant("");
     }
   };
 
+  const sendInvitations = async () => {
+    setSendingInvitations(true);
+    notify("Хувийн урилга бэлдэж байна...");
+    try {
+      const result = await api<{
+        emailed: boolean;
+        sent: number;
+        failed: number;
+        total: number;
+        links: { name: string; link: string }[];
+      }>("/api/admin/invitations", { method: "POST", body: {} });
+      setLinks(result.links);
+      await load();
+      notify(result.emailed
+        ? `Урилга илгээсэн ${result.sent}/${result.total}. Амжилтгүй: ${result.failed}.`
+        : `${result.links.length} хувийн холбоос бэлэн боллоо. Имэйл тохиргоо хийгдээгүй тул гараар илгээнэ үү.`);
+    } catch (error) {
+      notify(errorMessage(error, "Урилга илгээж чадсангүй."), "error");
+    } finally {
+      setSendingInvitations(false);
+    }
+  };
+
+  const addParticipant = async () => {
+    const name = newName.trim();
+    if (!name) return;
+    try {
+      await api("/api/admin/participants", { body: { name } });
+      setNewName("");
+      notify(`${name}-ийг оролцогчдын жагсаалтад нэмлээ.`);
+      await load();
+    } catch (error) {
+      notify(errorMessage(error, "Оролцогч нэмэхэд алдаа гарлаа."), "error");
+    }
+  };
+
   const assignReceiver = (giver: string, receiver: string) => {
-    if (spunNames.has(giver) || giver === receiver) return;
-    setDraftMap((current) => {
-      if (Object.entries(current).some(([owner, assigned]) => owner !== giver && assigned === receiver)) return current;
-      return { ...current, [giver]: receiver };
-    });
-    setSelectedReceiver("");
+    if (settings.monitaReleased || spunNames.has(giver) || !receiver || giver === receiver) return;
+    if (Object.entries(draftMap).some(([owner, assigned]) => owner !== giver && assigned === receiver)) {
+      notify(`${receiver} аль хэдийн өөр оролцогчид оноогдсон байна.`, "error");
+      return;
+    }
+    setDraftMap((current) => ({ ...current, [giver]: receiver }));
   };
 
   const clearAssignment = (giver: string) => {
@@ -151,215 +371,446 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
 
   const saveAssignments = () => run(
     () => api("/api/admin/assignments", { body: { map: draftMap } }),
-    assignmentComplete ? "Бүх Монита хослол хадгалагдлаа." : "Одоогийн хослолууд хадгалагдлаа.",
+    draftAssignmentsComplete ? "Бүх Монита хослол хадгалагдлаа." : "Одоогийн хослолууд хадгалагдлаа.",
   );
 
+  const copyToClipboard = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      notify(`${label} хууллаа.`);
+    } catch (error) {
+      notify(`${label} хуулах боломжгүй: ${errorMessage(error, "Хөтчийн зөвшөөрлийг шалгана уу.")}`, "error");
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await api("/api/admin/login", { method: "DELETE" });
+      onLogout();
+    } catch (error) {
+      notify(errorMessage(error, "Гарах үед алдаа гарлаа."), "error");
+    }
+  };
+
+  const updateParticipantField = async (person: Participant, field: "email" | "dressCode", value: string) => {
+    const normalized = field === "email" ? value.trim().toLowerCase() : value.trim();
+    if (normalized === (field === "email" ? person.email ?? "" : person.dressCode ?? "")) return;
+    setSavingParticipant(`${field}:${person.id}`);
+    await run(
+      () => api("/api/admin/participants", { method: "PATCH", body: { id: person.id, [field]: normalized } }),
+      `${person.name}-ийн мэдээлэл хадгалагдлаа.`,
+    );
+    setSavingParticipant("");
+  };
+
   return (
-    <div className="space-y-5 pb-24">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><p className="text-xs uppercase tracking-[0.22em] text-gold/70">Шинэ Жил 2027</p><h1 className="font-serif text-4xl text-gold">Зохион байгуулагч</h1></div>
-        <div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => api("/api/admin/login", { method: "DELETE" }).then(onLogout)}>Гарах</Button></div>
-      </div>
-      {msg && <p className="rounded-md border border-gold/20 bg-gold/10 p-3 text-sm" role="status">{msg}</p>}
-
-      <div className="sticky top-2 z-20 flex gap-1 overflow-x-auto rounded-xl border border-gold/20 bg-[#080f20]/95 p-1 backdrop-blur">
-        {([
-          ["overview", "Тойм"], ["people", "Оролцогчид"], ["program", "Хөтөлбөр"], ["dress", "Хувцас"], ["monita", "Оролцогчид · Монита"]
-        ] as [Tab, string][]).map(([key, label]) => (
-          <button key={key} onClick={() => setTab(key)} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm ${tab === key ? "bg-gold text-navy" : "text-gold hover:bg-gold/10"}`}>{label}</button>
-        ))}
-      </div>
-
-      {tab === "overview" && (
-        <div className="grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {([
-              ["Нийт оролцогч", ps.length], ["Бүртгүүлсэн", reg], ["Баталгаажсан", conf], ["Төлсөн", paid], ["Урилга илгээсэн", sent], ["Монита тодруулсан", rev]
-            ] as [string, number][]).map(([label, value]) => (
-              <Card key={label} className="p-4"><b className="block font-serif text-3xl text-gold">{value}</b><span className="text-xs text-ivory/70">{label}</span></Card>
-            ))}
+    <div className="mx-auto max-w-[1500px] space-y-6 pb-24">
+      <header className="overflow-hidden rounded-[1.75rem] border border-gold/20 bg-gradient-to-br from-[#172644] via-[#101a30] to-[#0b1325] shadow-[0_28px_90px_rgba(0,0,0,.32)]">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-7">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold/30 bg-gold/10 font-serif text-2xl text-gold shadow-inner">M</div>
+            <div>
+              <p className="text-[11px] uppercase tracking-[.24em] text-gold/70">MONITA · 2027</p>
+              <h1 className="mt-1 font-serif text-3xl text-ivory sm:text-4xl">Зохион байгуулагч</h1>
+            </div>
           </div>
-          <Card>
-            <h3 className="mb-3 font-serif text-2xl text-gold">Санхүүгийн тойм</h3>
-            {([
-              ["Нийт цуглуулах", total], ["Цугларсан", collected], ["Үлдэгдэл", total - collected], ["Амралтын байрны түрээс", EVENT.money.rent], ["Барьцаа", EVENT.money.deposit], ["Бусад зардал", s.otherExpenses]
-            ] as [string, number][]).map(([label, value]) => <div key={label} className="flex justify-between border-b border-gold/15 py-2 text-sm"><span>{label}</span><b>{fmtMoney(value)}</b></div>)}
-            <div className="mt-3 grid grid-cols-2 gap-2"><div><Label>Бусад зардал</Label><Input type="number" value={other} onChange={(e) => setOther(+e.target.value)} /></div><div><Label>Буцааж авсан</Label><Input type="number" value={refunded} onChange={(e) => setRefunded(+e.target.value)} /></div></div>
-            <Button size="sm" className="mt-3" onClick={() => put({ otherExpenses: other, depositRefunded: refunded })}>Хадгалах</Button>
-          </Card>
-          <Card className="lg:col-span-2"><h3 className="mb-3 font-serif text-2xl text-gold">Хурдан үйлдэл</h3><div className="flex flex-wrap gap-2">
-            <Tog k="registrationOpen" on="Бүртгэл нээлттэй" off="Бүртгэл хаалттай" />
-            <Button size="sm" variant={s.dressPublished ? "default" : "outline"} onClick={() => put({ dressPublished: !s.dressPublished }, s.dressPublished ? "Хувцасны мэдээллийг нуув." : "Хувцасны мэдээллийг илгээв.")}>
-              {s.dressPublished ? "Хувцасны мэдээлэл нуух" : "Хувцасны мэдээлэл илгээх"}
+          <div className="flex items-center gap-2">
+            <span className={`hidden rounded-full border px-3 py-1.5 text-xs sm:inline-flex ${
+              settings.registrationOpen ? "border-emerald-300/20 bg-emerald-300/10 text-emerald-100" : "border-white/10 bg-white/5 text-ivory/60"
+            }`}>
+              {settings.registrationOpen ? "Бүртгэл нээлттэй" : "Бүртгэл хаалттай"}
+            </span>
+            <Button size="sm" variant="outline" onClick={() => void load()} aria-label="Мэдээлэл шинэчлэх">
+              <RefreshCw className="h-4 w-4" />Шинэчлэх
             </Button>
-            <Button size="sm" onClick={() => ask(`Бүх оролцогчид хувийн урилгын холбоос үүсгэж, ${d.emailConfigured ? "имэйл илгээнэ" : "энд холбоос харуулна"}. Үргэлжлүүлэх үү?`, () => run(async () => {
-              const r = await api<any>("/api/admin/invitations", { method: "POST", body: {} }); setLinks(r.links); setMsg(r.emailed ? `Илгээсэн: ${r.sent}, амжилтгүй: ${r.failed}` : "Имэйл илгээгдээгүй.");
-            }))}>{s.invitationsPublished ? "Урилгыг дахин илгээх" : "Урилга нийтлэх ба илгээх"}</Button>
-          </div>{links.length > 0 && <div className="mt-3 max-h-52 overflow-auto rounded-md bg-navy/60 p-3 text-xs">{links.map((l) => <p key={l.name} className="break-all">{l.name}: {l.link}</p>)}</div>}</Card>
+            <Button size="sm" variant="ghost" onClick={() => void logout()}>
+              <LogOut className="h-4 w-4" />Гарах
+            </Button>
+          </div>
+        </div>
+        <div className="grid gap-3 border-t border-white/[.07] px-5 py-4 text-sm sm:grid-cols-3 sm:px-7">
+          <div className="flex items-center gap-2 text-ivory/75"><CalendarDays className="h-4 w-4 text-gold" />{eventDate}</div>
+          <div className="flex items-center gap-2 text-ivory/75"><MapPin className="h-4 w-4 text-gold" />{EVENT.location.name}</div>
+          <div className="flex items-center gap-2 text-ivory/75"><Users className="h-4 w-4 text-gold" />{participants.length} оролцогч · {emailCount} имэйл бүртгэлтэй</div>
+        </div>
+      </header>
+
+      {notice && (
+        <div
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={`flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
+            notice.tone === "error" ? "border-rose-300/20 bg-rose-400/10 text-rose-100" : "border-emerald-300/20 bg-emerald-400/[.08] text-emerald-100"
+          }`}
+        >
+          <span className="flex items-start gap-2"><BadgeCheck className="mt-0.5 h-4 w-4 shrink-0" />{notice.text}</span>
+          <button type="button" aria-label="Мэдэгдэл хаах" onClick={() => setNotice(null)}><X className="h-4 w-4 opacity-70" /></button>
+        </div>
+      )}
+      {loadError && data && (
+        <div role="alert" className="rounded-xl border border-rose-300/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
+          Мэдээллийг шинэчилж чадсангүй: {loadError}
         </div>
       )}
 
-      {tab === "people" && (
-        <Card>
-          <div className="mb-4 flex flex-wrap gap-2">
-            <Input className="max-w-[220px]" placeholder="Нэр, имэйл, хүсэлтээр хайх" value={q} onChange={(e) => setQ(e.target.value)} />
-            {(["all", "reg", "unreg"] as const).map((f) => <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} onClick={() => setFilter(f)}>{{ all: "Бүгд", reg: "Бүртгүүлсэн", unreg: "Бүртгүүлээгүй" }[f]}</Button>)}
-            <Button size="sm" variant="outline" onClick={copyEmails}><Copy className="h-4 w-4" />Имэйл хуулах</Button>
-            <Button size="sm" variant="outline" asChild><a href="/api/admin/export"><Download className="h-4 w-4" />CSV</a></Button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-gold"><tr>{["Нэр", "Имэйл", "Монита хүсэлт", "Үйлдэл"].map((h) => <th key={h} className="whitespace-nowrap p-2">{h}</th>)}</tr></thead>
-              <tbody>{rows.map((p) => <tr key={p.id} className="border-t border-gold/15">
-                <td className="whitespace-nowrap p-2 font-semibold">{p.name}</td>
-                <td className="p-2"><Input className="h-9 min-w-[180px]" defaultValue={p.email ?? ""} onBlur={(e) => e.target.value.trim().toLowerCase() !== (p.email ?? "") && run(() => api("/api/admin/participants", { method: "PATCH", body: { id: p.id, email: e.target.value.trim() } }))} /></td>
-                <td className="p-2"><div className="min-w-[220px] space-y-1">
-                  {p.monitaWants.length > 0 && <p className="text-xs text-gold">Хүсэж буй: {p.monitaWants.join(", ")}</p>}
-                  {p.monitaAvoids.length > 0 && <p className="text-xs text-rose-200">Хүсэхгүй: {p.monitaAvoids.join(", ")}</p>}
-                  {!p.monitaWants.length && !p.monitaAvoids.length && <span className="text-xs text-ivory/50">Сонголт хийгээгүй</span>}
-                </div></td>
-                <td className="p-2"><button aria-label="Устгах" onClick={() => ask(`«${p.name}»-г устгах уу?`, () => run(() => api("/api/admin/participants", { method: "DELETE", body: { id: p.id } }), "Устгагдлаа."))}><Trash2 className="h-4 w-4" /></button></td>
-              </tr>)}</tbody>
-            </table>
-          </div>
-          <div className="mt-4 flex gap-2"><Input className="max-w-[240px]" placeholder="Шинэ оролцогчийн нэр" value={newName} onChange={(e) => setNewName(e.target.value)} /><Button size="sm" onClick={() => newName.trim() && run(() => api("/api/admin/participants", { body: { name: newName } }), "Нэмлээ.").then(() => setNewName(""))}><Plus className="h-4 w-4" />Нэмэх</Button></div>
-        </Card>
-      )}
-
-      {tab === "program" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card><h3 className="mb-3 font-serif text-2xl text-gold">Зарлал ба хөтөлбөр</h3>
-            <div className="flex gap-2"><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Шинэ зарлал" /><Button size="sm" onClick={() => note.trim() && put({ announcements: [{ id: crypto.randomUUID(), text: note.trim(), at: new Date().toISOString() }, ...s.announcements] }).then(() => setNote(""))}><Plus /></Button></div>
-            {s.announcements.map((a: any) => <div key={a.id} className="mt-2 flex justify-between gap-2 border-b border-gold/15 py-2 text-sm"><span>{a.text}</span><button onClick={() => put({ announcements: s.announcements.filter((x: any) => x.id !== a.id) })}><Trash2 className="h-4 w-4" /></button></div>)}
-            <div className="mt-5 flex gap-2"><Input className="w-28" value={act.time} onChange={(e) => setAct({ ...act, time: e.target.value })} placeholder="20:00" /><Input value={act.title} onChange={(e) => setAct({ ...act, title: e.target.value })} placeholder="Үйл ажиллагаа" /><Button size="sm" onClick={() => act.title.trim() && put({ activities: [...s.activities, { id: crypto.randomUUID(), ...act }] }).then(() => setAct({ time: "", title: "" }))}><Plus /></Button></div>
-            {s.activities.map((a: any) => <div key={a.id} className="mt-2 flex justify-between text-sm"><span>{a.time} — {a.title}</span><button onClick={() => put({ activities: s.activities.filter((x: any) => x.id !== a.id) })}><Trash2 className="h-4 w-4" /></button></div>)}
+      <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-7">
+        <aside className="space-y-3">
+          <Card className="hidden p-2 lg:sticky lg:top-4 lg:block">
+            <p className="px-3 pb-2 pt-2 text-[10px] font-semibold uppercase tracking-[.2em] text-ivory/40">Удирдлага</p>
+            <nav aria-label="Зохион байгуулагчийн цэс" className="space-y-1">
+              {navigation.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setTab(item.key)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition ${
+                      active ? "bg-gold text-[#2a1d05] shadow-[0_8px_24px_rgba(232,196,119,.14)]" : "text-ivory/75 hover:bg-white/[.06] hover:text-ivory"
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#2a1d05]" : "text-gold"}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold">{item.label}</span>
+                      <span className={`mt-0.5 block text-[10px] ${active ? "text-[#55431e]/80" : "text-ivory/45"}`}>{item.caption}</span>
+                    </span>
+                    {active && <ChevronRight className="h-4 w-4" />}
+                  </button>
+                );
+              })}
+            </nav>
           </Card>
-          <Card><h3 className="mb-3 font-serif text-2xl text-gold">Амралтын газрын зураг</h3><Label>Мөр бүрт нэг URL</Label><Textarea defaultValue={s.photos.join("\n")} onBlur={(e) => put({ photos: e.target.value.split("\n").map((x: string) => x.trim()).filter(Boolean) })} />
-            <h3 className="mt-6 mb-3 font-serif text-2xl text-gold">Төлбөрийн мэдээлэл</h3>
-            <div className="grid gap-2 sm:grid-cols-2">{([["bank", "Банк"], ["account", "Данс"], ["owner", "Эзэмшигч"], ["memo", "Гүйлгээний утга"]] as const).map(([k, l]) => <div key={k}><Label>{l}</Label><Input value={pay[k]} onChange={(e) => setPay({ ...pay, [k]: e.target.value })} /></div>)}</div>
-            <div className="mt-2"><Label>Төлбөр төлөх хугацаа</Label><DatePicker value={pay.due} onChange={(due) => setPay({ ...pay, due })} /></div>
-            <Button size="sm" className="mt-3" onClick={() => put({ payment: pay })}>Нийтлэх</Button>
-          </Card>
-        </div>
-      )}
 
-      {tab === "dress" && (
-        <div className="space-y-4">
-        <Card><h3 className="mb-4 font-serif text-2xl text-gold">Нийт хувцаслалтын код</h3>
-          <div className="grid gap-3 md:grid-cols-2">
-            <div><Label>Сэдэв</Label><Input value={dress.theme} onChange={(e) => setDress({ ...dress, theme: e.target.value })} /></div>
-            <div><Label>Өнгөнүүд (таслалаар)</Label><Input value={dress.colors.join(", ")} onChange={(e) => setDress({ ...dress, colors: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} /></div>
-            <div className="md:col-span-2"><Label>Тайлбар</Label><Textarea value={dress.description} onChange={(e) => setDress({ ...dress, description: e.target.value })} /></div>
-            <div><Label>Хувцасны зөвлөмж</Label><Input value={dress.clothing} onChange={(e) => setDress({ ...dress, clothing: e.target.value })} /></div>
-            <div><Label>Дагалдах зүйл</Label><Input value={dress.accessories} onChange={(e) => setDress({ ...dress, accessories: e.target.value })} /></div>
-            <div className="md:col-span-2"><Label>Зургийн холбоосууд</Label><Textarea value={dress.images.join("\n")} onChange={(e) => setDress({ ...dress, images: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })} /></div>
+          <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden" aria-label="Зохион байгуулагчийн цэс">
+            {navigation.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-current={tab === item.key ? "page" : undefined}
+                  onClick={() => setTab(item.key)}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium transition ${
+                    tab === item.key ? "border-gold bg-gold text-[#2a1d05]" : "border-gold/20 bg-[#0b1427]/80 text-ivory/75"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />{item.label}
+                </button>
+              );
+            })}
           </div>
-          <Button size="sm" className="mt-4" onClick={() => put({ dress })}>Хадгалах</Button>
-        </Card>
-        <Card>
-          <h3 className="mb-1 font-serif text-2xl text-gold">Хүн бүрт хувцасны код өгөх</h3>
-          <p className="mb-4 text-sm text-ivory/70">Оролцогч бүрийн хувийн хувцасны кодыг оруулаад зарлана.</p>
-          <div className="space-y-3">
-            {ps.map((p) => <div key={p.id} className="grid items-center gap-2 sm:grid-cols-[minmax(140px,.7fr)_1.3fr]">
-              <Label htmlFor={`dress-${p.id}`}>{p.name}</Label>
-              <Input id={`dress-${p.id}`} defaultValue={p.dressCode ?? ""} placeholder="Энэ хүнд өгөх хувцасны код" onBlur={(e) => {
-                if (e.target.value.trim() !== (p.dressCode ?? "")) {
-                  run(() => api("/api/admin/participants", { method: "PATCH", body: { id: p.id, dressCode: e.target.value.trim() } }), `${p.name}-ийн хувцасны код хадгалагдлаа.`);
-                }
-              }} />
-            </div>)}
-          </div>
-          <Button size="sm" className="mt-4" variant={s.dressPublished ? "default" : "outline"} onClick={() => ask(s.dressPublished ? "Хувцасны мэдээллийг түр нуух уу?" : "Хувцасны мэдээллийг оролцогчдод илгээх үү?", () => put({ dressPublished: !s.dressPublished }, s.dressPublished ? "Хувцасны мэдээллийг нуув." : "Хувцасны мэдээллийг илгээв."))}>{s.dressPublished ? "Хувцасны мэдээлэл нуух" : "Хувцасны мэдээлэл илгээх"}</Button>
-        </Card>
-        </div>
-      )}
 
-      {tab === "monita" && (
-        <div className="space-y-4">
-          <Card>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="font-serif text-2xl text-gold">Оролцогчид ба Монита хослол</h2>
-                <p className="mt-1 text-sm text-ivory/70">Хүсэлтийг харж, нэрсийг чирэх эсвэл сонгоод оролцогч дээр тавина.</p>
-                <p className="mt-1 text-xs text-ivory/50">Хадгалсан оноолт: {Object.keys(savedMap).length}/{ps.length}</p>
+        </aside>
+
+        <div className="min-w-0 space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-gold/65">ЗОХИОН БАЙГУУЛАЛТ</p>
+              <h2 className="mt-1 font-serif text-3xl text-gold">{currentPage.title}</h2>
+              <p className="mt-1 max-w-2xl text-sm text-ivory/60">{currentPage.description}</p>
+            </div>
+            {tab === "overview" && (
+              <Button size="sm" onClick={() => setTab("communications")}><Send className="h-4 w-4" />Илгээлт рүү очих</Button>
+            )}
+          </div>
+
+          {tab === "overview" && (
+            <div className="space-y-4">
+              <Card className="relative overflow-hidden border-gold/25 p-0">
+                <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-gold/[.07] blur-3xl" />
+                <div className="relative grid gap-6 p-5 sm:p-7 xl:grid-cols-[minmax(0,1fr)_260px]">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StateBadge ready={preparationPercent === 100}>{preparationPercent === 100 ? "Илгээхэд бэлэн" : "Бэлтгэл үргэлжилж байна"}</StateBadge>
+                      <span className="text-xs text-ivory/50">{eventDate} · {EVENT.location.name}</span>
+                    </div>
+                    <h3 className="mt-4 max-w-2xl font-serif text-3xl leading-tight text-ivory sm:text-4xl">Бүх зүйл нэг дороос.</h3>
+                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ivory/65">
+                      Оролцогчид, Монита хослол болон хувийн мэдээллийн имэйлийг нэг цэгээс удирдаарай.
+                    </p>
+                    <div className="mt-5 max-w-xl space-y-2">
+                      <div className="flex justify-between text-xs text-ivory/60"><span>Илгээлтийн бэлтгэл</span><span>{preparationPercent}%</span></div>
+                      <ProgressBar value={preparationPercent} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 xl:grid-cols-1">
+                    <Button className="justify-between" onClick={() => setTab("monita")}>Хослол удирдах<ArrowRight className="h-4 w-4" /></Button>
+                    <Button variant="outline" className="justify-between" onClick={() => setTab("communications")}>Имэйл илгээх<Mail className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              </Card>
+
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  { label: "Оролцогч", value: participants.length, detail: "Нийт жагсаалтад", icon: Users, tone: "text-sky-200" },
+                  { label: "Имэйл бүртгэлтэй", value: `${emailCount}/${participants.length}`, detail: `${missingEmails.length} хаяг дутуу`, icon: Mail, tone: "text-violet-200" },
+                  { label: "Хослол хадгалсан", value: `${savedAssignmentCount}/${participants.length}`, detail: `${spunNames.size} хүн хүрд эргүүлсэн`, icon: Sparkles, tone: "text-gold" },
+                  { label: "Имэйл илгээхэд бэлэн", value: `${readyRecipientCount}/${participants.length}`, detail: "Хувийн мэдээлэл бэлэн", icon: Send, tone: "text-emerald-200" },
+                ].map((stat) => {
+                  const Icon = stat.icon;
+                  return (
+                    <Card key={stat.label} className="p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-ivory/55">{stat.label}</span>
+                        <Icon className={`h-4 w-4 ${stat.tone}`} />
+                      </div>
+                      <p className="mt-3 font-serif text-3xl text-ivory">{stat.value}</p>
+                      <p className="mt-1 text-[11px] text-ivory/45">{stat.detail}</p>
+                    </Card>
+                  );
+                })}
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant={s.monitaWheelOpen ? "default" : "outline"}
-                  disabled={s.monitaReleased || (!s.monitaWheelOpen && !draftMatchesSaved)}
-                  onClick={() => put({ monitaWheelOpen: !s.monitaWheelOpen }, s.monitaWheelOpen ? "Оролцогчдын хүрд хаагдлаа." : "Оролцогчдын хүрд нээгдлээ.")}
-                >
-                  {s.monitaWheelOpen ? "Оролцогчдын хүрдийг хаах" : "Оролцогчдод хүрд нээх"}
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={!savedAssignmentsComplete}
-                  onClick={() => ask(
-                    s.monitaReleased ? "Монитаг оролцогчдоос нуух уу?" : "Бүх оролцогчид өөрийн Монита-г харуулах уу?",
-                    () => put({ monitaReleased: !s.monitaReleased }, s.monitaReleased ? "Монита нуусан." : "Монита оролцогчдод нээгдлээ."),
-                  )}
-                >
-                  {s.monitaReleased ? "Монита нуух" : "Монита-г нээх"}
-                </Button>
+
+              <div className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
+                <Card className="space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-serif text-2xl text-gold">Бэлтгэлийн шалгах хуудас</h3>
+                      <p className="mt-1 text-xs text-ivory/55">Гүйцээгүй зүйл дээр дарж шууд тохируулна.</p>
+                    </div>
+                    <ClipboardList className="h-5 w-5 text-gold/70" />
+                  </div>
+                  <div className="space-y-2">
+                    {[
+                      {
+                        label: "Оролцогчдын имэйл",
+                        detail: missingEmails.length ? `${missingEmails.length} хүн имэйлээ бүртгүүлээгүй` : "Бүх хаяг бүрэн",
+                        done: missingEmails.length === 0 && participants.length > 0,
+                        target: "people" as Tab,
+                      },
+                      {
+                        label: "Монита хослол",
+                        detail: savedAssignmentsComplete ? "Бүх хослол хадгалагдсан" : `${savedAssignmentCount}/${participants.length} хослол хадгалагдсан`,
+                        done: savedAssignmentsComplete && draftMatchesSaved,
+                        target: "monita" as Tab,
+                      },
+                      {
+                        label: "Хувийн хувцасны код",
+                        detail: missingDressCodes.length ? `${missingDressCodes.length} хүний код дутуу` : "Бүх код оруулсан",
+                        done: missingDressCodes.length === 0 && participants.length > 0,
+                        target: "dress" as Tab,
+                      },
+                      {
+                        label: "И-мэйл илгээх тохиргоо",
+                        detail: data.emailConfigured ? "Илгээх үйлчилгээ бэлэн" : "Сервер дээр тохиргоо шаардлагатай",
+                        done: data.emailConfigured,
+                        target: "communications" as Tab,
+                      },
+                    ].map((task) => (
+                      <button
+                        key={task.label}
+                        type="button"
+                        onClick={() => setTab(task.target)}
+                        className="flex w-full items-center gap-3 rounded-xl border border-white/[.07] bg-white/[.025] p-3 text-left transition hover:border-gold/25 hover:bg-white/[.045]"
+                      >
+                        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${task.done ? "bg-emerald-300/10 text-emerald-200" : "bg-amber-300/10 text-amber-100"}`}>
+                          {task.done ? <Check className="h-4 w-4" /> : <CircleAlert className="h-4 w-4" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium text-ivory">{task.label}</span>
+                          <span className="mt-0.5 block text-xs text-ivory/50">{task.detail}</span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-ivory/40" />
+                      </button>
+                    ))}
+                  </div>
+                </Card>
+
+                <Card className="space-y-4">
+                  <div>
+                    <h3 className="font-serif text-2xl text-gold">Түргэн тохиргоо</h3>
+                    <p className="mt-1 text-xs text-ivory/55">Бүртгэл болон нийтлэлийн төлөвийг өөрчлөх.</p>
+                  </div>
+                  <div className="rounded-xl border border-white/[.07] bg-white/[.025] p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div><p className="text-sm font-medium">Оролцогчийн бүртгэл</p><p className="mt-1 text-xs text-ivory/50">{settings.registrationOpen ? "Шинээр бүртгүүлэх боломжтой" : "Шинэ бүртгэл түр хаалттай"}</p></div>
+                      <Button size="sm" variant={settings.registrationOpen ? "outline" : "default"} onClick={() => void put({ registrationOpen: !settings.registrationOpen }, settings.registrationOpen ? "Бүртгэлийг хаалаа." : "Бүртгэлийг нээлээ.")}>
+                        {settings.registrationOpen ? "Хаах" : "Нээх"}
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-white/[.07] bg-white/[.025] p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div><p className="text-sm font-medium">Хувцаслалтын мэдээлэл</p><p className="mt-1 text-xs text-ivory/50">{settings.dressPublished ? "Оролцогчдод харагдаж байна" : "Одоогоор нийтлээгүй"}</p></div>
+                      <Button size="sm" variant="outline" onClick={() => setTab("dress")}>Тохируулах</Button>
+                    </div>
+                  </div>
+                  <Button variant="outline" className="w-full justify-between" onClick={() => setTab("communications")}>
+                    Урилга, имэйл удирдах<ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Card>
               </div>
             </div>
-            {!draftMatchesSaved && !s.monitaWheelOpen && <p className="mt-3 text-xs text-amber-200">Хүрд нээхээс өмнө өөрчлөгдсөн хослолыг хадгална уу.</p>}
-          </Card>
+          )}
 
-          {ps.length > 0 ? (
-            <>
-              <Card>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-serif text-xl text-gold">Сонгож болох хүмүүс</h3>
-                    <p className="text-xs text-ivory/60">Нэг хүнийг оноосны дараа энэ жагсаалтаас автоматаар хасна.</p>
+          {tab === "people" && (
+            <div className="space-y-4">
+              <Card className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><h3 className="font-serif text-xl text-gold">Нэрс ба хувийн хүсэлт</h3><p className="mt-1 text-xs text-ivory/55">{rows.length} / {participants.length} оролцогч харагдаж байна · төлбөрийн төлөв харуулахгүй</p></div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => void copyToClipboard(participants.filter((person) => person.email).map((person) => person.email).join(", "), "Имэйлүүд")}><Copy className="h-4 w-4" />Имэйл хуулах</Button>
+                    <Button size="sm" variant="outline" asChild><a href="/api/admin/export"><Download className="h-4 w-4" />CSV татах</a></Button>
                   </div>
-                  {selectedReceiver && (
-                    <button className="rounded-full border border-gold/30 bg-gold/10 px-3 py-1 text-xs text-gold" onClick={() => setSelectedReceiver("")}>
-                      Сонгосон: {selectedReceiver} · цуцлах
-                    </button>
-                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <div className="relative min-w-[220px] flex-1">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ivory/40" />
+                    <Input className="pl-9" placeholder="Нэр, имэйл, хүсэлтээр хайх" value={q} onChange={(event) => setQ(event.target.value)} />
+                  </div>
+                  {([
+                    ["all", "Бүгд"],
+                    ["email", "Имэйлтэй"],
+                    ["missing", "Имэйл дутуу"],
+                  ] as const).map(([key, label]) => (
+                    <Button key={key} size="sm" variant={filter === key ? "default" : "outline"} onClick={() => setFilter(key)}>{label}</Button>
+                  ))}
+                </div>
+                <div className="space-y-3">
+                  {rows.map((person) => (
+                    <article key={person.id} className="grid gap-4 rounded-2xl border border-white/[.08] bg-[#080f20]/45 p-4 xl:grid-cols-[minmax(180px,.8fr)_minmax(210px,1.15fr)_minmax(190px,1fr)_auto] xl:items-center">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/20 bg-gold/[.08] font-serif text-lg text-gold">{person.name.slice(0, 1)}</span>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-ivory">{person.name}</p>
+                          <div className="mt-1 flex flex-wrap gap-1.5">
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] ${person.email ? "bg-emerald-300/10 text-emerald-200" : "bg-amber-300/10 text-amber-100"}`}>
+                              {person.email ? "Имэйлтэй" : "Имэйл дутуу"}
+                            </span>
+                            {person.confirmed && <span className="rounded-full bg-sky-300/10 px-2 py-0.5 text-[10px] text-sky-100">Баталгаажсан</span>}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="min-w-0">
+                        <Label htmlFor={`email-${person.id}`} className="mb-1 block text-[10px] text-ivory/45">Имэйл хаяг</Label>
+                        <Input
+                          id={`email-${person.id}`}
+                          type="email"
+                          className="h-10"
+                          defaultValue={person.email ?? ""}
+                          placeholder="Нэмэх эсвэл засах"
+                          onBlur={(event) => void updateParticipantField(person, "email", event.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1.5 text-xs">
+                        <p className="flex gap-2 text-gold"><Heart className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span><b>Хүссэн:</b> {person.monitaWants.length ? person.monitaWants.join(", ") : "Сонголтгүй"}</span></p>
+                        <p className="flex gap-2 text-rose-200"><X className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span><b>Хүсээгүй:</b> {person.monitaAvoids.length ? person.monitaAvoids.join(", ") : "Сонголтгүй"}</span></p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+                        <Button size="sm" variant="outline" disabled={!canSendIndividual(person) || !!sendingParticipant} onClick={() => void sendParticipantDetails(person)}>
+                          <Mail className="h-4 w-4" />{sendingParticipant === person.name ? "Илгээж байна" : "Илгээх"}
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`${person.name}-ийг устгах`}
+                          disabled={data.hasAssignments}
+                          onClick={() => ask(`«${person.name}»-ийг оролцогчдын жагсаалтаас устгах уу?`, () => {
+                            void run(() => api("/api/admin/participants", { method: "DELETE", body: { id: person.id } }), `${person.name}-ийг устгалаа.`);
+                          })}
+                        ><X className="h-4 w-4" /></Button>
+                      </div>
+                    </article>
+                  ))}
+                  {!rows.length && <p className="rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-ivory/50">Хайлтад тохирох оролцогч алга.</p>}
+                </div>
+                <div className="flex flex-wrap gap-2 border-t border-white/[.07] pt-4">
+                  <Input className="max-w-sm" placeholder="Шинэ оролцогчийн нэр" value={newName} onChange={(event) => setNewName(event.target.value)} />
+                  <Button size="sm" disabled={!newName.trim()} onClick={() => void addParticipant()}><Plus className="h-4 w-4" />Оролцогч нэмэх</Button>
+                </div>
+                {data.hasAssignments && <p className="text-xs text-ivory/45">Хослол үүссэн тул оролцогч устгах боломжгүй.</p>}
+              </Card>
+            </div>
+          )}
+
+          {tab === "monita" && (
+            <div className="space-y-4">
+              <Card className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StateBadge ready={savedAssignmentsComplete}>{savedAssignmentsComplete ? "Бүх хослол бэлэн" : "Хослол дутуу"}</StateBadge>
+                      {settings.monitaWheelOpen && <span className="rounded-full border border-sky-200/20 bg-sky-300/10 px-2.5 py-1 text-[11px] text-sky-100">Оролцогчдын хүрд нээлттэй</span>}
+                      {settings.monitaReleased && <span className="rounded-full border border-emerald-200/20 bg-emerald-300/10 px-2.5 py-1 text-[11px] text-emerald-100">Монита нийтэлсэн</span>}
+                    </div>
+                    <h3 className="mt-3 font-serif text-2xl text-gold">Оноолтоо удирдах</h3>
+                    <p className="mt-1 max-w-2xl text-sm text-ivory/60">Хүсэлтийг хараад нэрийг оролцогч дээр чирж тавих, эсвэл эхлээд нэр сонгоод онооно.</p>
+                    <p className="mt-2 text-xs text-ivory/45">Хадгалсан: {savedAssignmentCount}/{participants.length} · Хүрдээр сонгосон: {spunNames.size}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" disabled={!Object.keys(draftMap).length || settings.monitaReleased || draftMatchesSaved} onClick={() => void saveAssignments()}>
+                      <Check className="h-4 w-4" />{draftMatchesSaved ? "Хослол хадгалсан" : "Хослол хадгалах"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={settings.monitaWheelOpen ? "outline" : "default"}
+                      disabled={settings.monitaReleased || (!settings.monitaWheelOpen && !draftMatchesSaved)}
+                      onClick={() => void put({ monitaWheelOpen: !settings.monitaWheelOpen }, settings.monitaWheelOpen ? "Оролцогчдын хүрдийг хаалаа." : "Оролцогчдын хүрдийг нээлээ.")}
+                    >
+                      {settings.monitaWheelOpen ? "Хүрд хаах" : "Оролцогчдод хүрд нээх"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={settings.monitaReleased ? "outline" : "default"}
+                      disabled={!settings.monitaReleased && (!savedAssignmentsComplete || !settings.invitationsPublished)}
+                      onClick={() => ask(
+                        settings.monitaReleased ? "Монитаг оролцогчдоос нуух уу?" : "Бүх оролцогчид Монита хосоо харуулах уу?",
+                        () => { void put({ monitaReleased: !settings.monitaReleased }, settings.monitaReleased ? "Монита нуугдлаа." : "Монита оролцогчдод нээгдлээ."); },
+                      )}
+                    >
+                      {settings.monitaReleased ? "Монита нуух" : "Монита-г нээх"}
+                    </Button>
+                  </div>
+                </div>
+                {!draftMatchesSaved && !settings.monitaWheelOpen && <p className="rounded-xl border border-amber-200/15 bg-amber-300/[.07] p-3 text-xs text-amber-100">Хүрд нээхээс өмнө өөрчлөлтөө хадгална уу.</p>}
+                {!savedAssignmentsComplete && <p className="text-xs text-amber-100/80">Монита-г нээхийн өмнө бүх хүний хослолыг хадгална.</p>}
+                {!settings.invitationsPublished && <p className="text-xs text-amber-100/80">Монита-г нийтлэхээс өмнө хувийн урилгыг илгээх шаардлагатай.</p>}
+              </Card>
+
+              <Card>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <div><h3 className="font-serif text-xl text-gold">Оноогоогүй нэрс</h3><p className="mt-1 text-xs text-ivory/55">Доорх хүний картын сонголтоос Монита-г шууд онооно. Оноогдсон нэр энэ жагсаалтаас автоматаар алга болно.</p></div>
+                  <span className="rounded-full border border-gold/20 bg-gold/[.06] px-3 py-1.5 text-xs text-gold">{availableReceivers.length} хүн үлдсэн</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {availableReceivers.map((person) => (
                     <button
                       key={person.name}
                       type="button"
-                      draggable={!s.monitaReleased}
+                      draggable={!settings.monitaReleased}
                       onDragStart={(event) => {
                         event.dataTransfer.setData("text/plain", person.name);
                         event.dataTransfer.effectAllowed = "move";
                       }}
-                      onClick={() => setSelectedReceiver(selectedReceiver === person.name ? "" : person.name)}
-                      className={`cursor-grab rounded-full border px-3 py-2 text-sm transition active:cursor-grabbing ${
-                        selectedReceiver === person.name ? "border-gold bg-gold text-navy" : "border-gold/20 bg-white/[.04] text-ivory hover:border-gold/50"
-                      }`}
+                      title="Доорх хүний карт дээр чирж тавих, эсвэл картын сонголтоос онооно"
+                      className="cursor-grab rounded-full border border-gold/20 bg-white/[.04] px-3 py-2 text-sm text-ivory transition hover:border-gold/50 active:cursor-grabbing"
                     >
                       {person.name}
                     </button>
                   ))}
-                  {!availableReceivers.length && <p className="text-sm text-ivory/60">Боломжтой хүн үлдсэнгүй.</p>}
+                  {!availableReceivers.length && <p className="text-sm text-ivory/55">Оноох боломжтой нэр үлдсэнгүй.</p>}
                 </div>
               </Card>
 
-              <div className="grid gap-3 md:grid-cols-2">
-                {ps.map((giver) => {
-                  const saved = savedMap[giver.name] === draftMap[giver.name] && !!savedMap[giver.name];
-                  const canSend = d.emailConfigured && !!giver.email && !!giver.dressCode?.trim() &&
-                    !!s.dress.colors?.length && saved && !sendingParticipant;
+              <div className="grid gap-3 xl:grid-cols-2">
+                {participants.map((giver) => {
+                  const isSaved = savedMap[giver.name] === draftMap[giver.name] && !!savedMap[giver.name];
+                  const isLocked = spunNames.has(giver.name);
                   return (
                     <Card key={giver.id} className="p-4">
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <h3 className="font-semibold text-gold">{giver.name}</h3>
-                          {giver.email && <p className="mt-1 text-xs text-ivory/50">{giver.email}</p>}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="font-semibold text-gold">{giver.name}</h4>
+                            {isLocked && <span className="rounded-full bg-gold/10 px-2 py-1 text-[10px] text-gold">Хүрдээр сонгосон</span>}
+                            {isSaved && <span className="rounded-full bg-emerald-300/10 px-2 py-1 text-[10px] text-emerald-100">Хадгалсан</span>}
+                          </div>
+                          <div className="mt-2 space-y-1 text-xs">
+                            <p className="text-gold/90">Хүссэн: {giver.monitaWants.length ? giver.monitaWants.join(", ") : "Сонголтгүй"}</p>
+                            <p className="text-rose-200/90">Хүсээгүй: {giver.monitaAvoids.length ? giver.monitaAvoids.join(", ") : "Сонголтгүй"}</p>
+                          </div>
                         </div>
-                        {spunNames.has(giver.name) && <span className="rounded-full bg-gold/10 px-2 py-1 text-[11px] text-gold">Хүрдээр сонгосон</span>}
-                      </div>
-                      <div className="mt-3 space-y-1 text-xs">
-                        <p className="text-gold">Хүсэж буй: {giver.monitaWants.length ? giver.monitaWants.join(", ") : "Сонголтгүй"}</p>
-                        <p className="text-rose-200">Хүсэхгүй: {giver.monitaAvoids.length ? giver.monitaAvoids.join(", ") : "Сонголтгүй"}</p>
                       </div>
                       <div
                         onDragOver={(event) => event.preventDefault()}
@@ -367,91 +818,283 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                           event.preventDefault();
                           assignReceiver(giver.name, event.dataTransfer.getData("text/plain"));
                         }}
-                        className={`mt-4 rounded-xl border border-dashed p-3 transition ${
-                          selectedReceiver && !spunNames.has(giver.name) ? "border-gold/60 bg-gold/[.06]" : "border-white/15 bg-white/[.025]"
-                        }`}
+                        className="mt-4 min-h-14 rounded-xl border border-white/10 bg-white/[.025] p-3 transition hover:border-gold/30"
                       >
-                        {draftMap[giver.name] ? (
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm">Монита: <b className="text-gold">{draftMap[giver.name]}</b></span>
-                            {!spunNames.has(giver.name) && (
-                              <button type="button" aria-label={`${giver.name}-ийн хослолыг арилгах`} onClick={() => clearAssignment(giver.name)} className="rounded-full p-1 text-ivory/60 hover:bg-white/10 hover:text-white">
-                                <X className="h-4 w-4" />
-                              </button>
-                            )}
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={s.monitaReleased || spunNames.has(giver.name)}
-                            onClick={() => selectedReceiver && assignReceiver(giver.name, selectedReceiver)}
-                            className="w-full py-1 text-left text-sm text-ivory/55 disabled:cursor-not-allowed"
-                          >
-                            {spunNames.has(giver.name) ? "Оролцогч хүрдээрээ сонгоно" : selectedReceiver ? `${selectedReceiver}-ийг энд оноох` : "Нэрийг энд чирэх эсвэл эхлээд нэр сонгох"}
-                          </button>
-                        )}
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-ivory/65">Монита хос</span>
+                          {isLocked && <span className="rounded-full bg-gold/10 px-2 py-1 text-[10px] text-gold">Хүрдээр сонгосон · түгжээтэй</span>}
+                        </div>
+                        <Select
+                          aria-label={`${giver.name}-д Монита оноох`}
+                          value={draftMap[giver.name] ?? ""}
+                          disabled={settings.monitaReleased || isLocked}
+                          onChange={(event) => {
+                            const receiver = event.target.value;
+                            if (receiver) assignReceiver(giver.name, receiver);
+                            else clearAssignment(giver.name);
+                          }}
+                        >
+                          <option value="">Монитагаа сонгоно уу</option>
+                          {participants
+                            .filter((candidate) =>
+                              candidate.name !== giver.name &&
+                              (!assignedReceiverNames.has(candidate.name) || draftMap[giver.name] === candidate.name),
+                            )
+                            .map((candidate) => <option key={candidate.name} value={candidate.name}>{candidate.name}</option>)}
+                        </Select>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="mt-3"
-                        disabled={!canSend}
-                        onClick={() => void sendParticipantDetails(giver)}
-                      >
-                        <Mail className="h-4 w-4" />
-                        {sendingParticipant === giver.name ? "Илгээж байна..." : "Зөвхөн энэ хүнд имэйл илгээх"}
-                      </Button>
                     </Card>
                   );
                 })}
               </div>
-
-              <Card className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-ivory/70">
-                  {assignmentComplete ? "Бүх оролцогчийн хослол бэлэн." : `${Object.keys(draftMap).length}/${ps.length} хослол сонгосон.`}
-                </p>
-                <Button size="sm" disabled={!Object.keys(draftMap).length || s.monitaReleased} onClick={() => void saveAssignments()}>
-                  {assignmentComplete ? "Бүх хослолыг хадгалах" : "Одоогийн хослолыг хадгалах"}
-                </Button>
-              </Card>
-
-              <Card className="flex flex-wrap items-center justify-between gap-4 border-gold/25">
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-serif text-xl text-gold">Хувийн мэдээлэл имэйлээр илгээх</h3>
-                  <p className="mt-1 text-sm text-ivory/70">Нэг оролцогчид дангаар нь эсвэл бүх хүнд шинэчилсэн мэдээллийг илгээнэ.</p>
-                  {!draftMatchesSaved && <p className="mt-1 text-xs text-amber-200">Имэйл илгээхийн өмнө өөрчлөгдсөн хослолыг хадгална уу.</p>}
-                  {!d.emailConfigured && <p className="mt-2 text-xs text-rose-200">Имэйл илгээх тохиргоо хийгдээгүй байна.</p>}
-                  {missingEmails.length > 0 && <p className="mt-1 text-xs text-amber-200">Имэйл хаяг дутуу: {missingEmails.length}</p>}
-                  {missingDressCodes.length > 0 && <p className="mt-1 text-xs text-amber-200">Хувийн хувцасны код дутуу: {missingDressCodes.length}</p>}
-                  {!s.dress.colors?.length && <p className="mt-1 text-xs text-amber-200">Хувцасны өнгийг эхлээд тохируулна уу.</p>}
-                  {!savedAssignmentsComplete && <p className="mt-1 text-xs text-amber-200">Бүгдэд илгээхийн өмнө бүх хослолыг хадгална уу.</p>}
+              <Card className="flex flex-wrap items-center justify-between gap-3 border-gold/20">
+                <div>
+                  <p className="text-sm text-ivory/80">{draftAssignmentsComplete ? "Бүх оролцогчийн хослол бэлэн." : `${draftAssignmentCount}/${participants.length} хослол сонгосон.`}</p>
+                  {!draftMatchesSaved && <p className="mt-1 text-xs text-amber-100">Хадгалаагүй өөрчлөлт байна.</p>}
                 </div>
-                <Button
-                  size="sm"
-                  disabled={!detailsReady || sendingDetails}
-                  onClick={() => ask(`${ps.length} оролцогчид шинэчилсэн хувийн мэдээллийг имэйлээр илгээх үү?`, () => { void sendFinalDetails(); })}
-                >
-                  <Mail className="h-4 w-4" />{sendingDetails ? "Илгээж байна..." : "Бүгдэд илгээх / шинэчлэх"}
+                <Button disabled={!draftAssignmentCount || settings.monitaReleased || draftMatchesSaved} onClick={() => void saveAssignments()}>
+                  <Check className="h-4 w-4" />{draftAssignmentsComplete ? "Бүх хослолыг хадгалах" : "Одоогийн хослолыг хадгалах"}
                 </Button>
               </Card>
-            </>
-          ) : <Card><p className="text-ivory/70">Оролцогч байхгүй байна.</p></Card>}
+            </div>
+          )}
+
+          {tab === "communications" && (
+            <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2">
+                <Card className="space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[.18em] text-gold/60">01 · ЭХНИЙ ИЛГЭЭЛТ</p>
+                      <h3 className="mt-1 font-serif text-2xl text-gold">Хувийн урилга</h3>
+                      <p className="mt-1 text-sm text-ivory/60">Оролцогч бүрийн нууц холбоосыг имэйлээр илгээх эсвэл гараар хуулж явуулна.</p>
+                    </div>
+                    <span className="rounded-xl border border-gold/20 bg-gold/[.07] p-2.5 text-gold"><Mail className="h-5 w-5" /></span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-xl bg-white/[.035] p-3"><p className="text-xl font-semibold text-ivory">{inviteCandidates.length}</p><p className="text-[10px] text-ivory/50">Хаягтай</p></div>
+                    <div className="rounded-xl bg-white/[.035] p-3"><p className="text-xl font-semibold text-emerald-200">{invitationSentCount}</p><p className="text-[10px] text-ivory/50">Илгээсэн</p></div>
+                    <div className="rounded-xl bg-white/[.035] p-3"><p className="text-xl font-semibold text-amber-100">{missingEmails.length}</p><p className="text-[10px] text-ivory/50">Хаяг дутуу</p></div>
+                  </div>
+                  {!data.emailConfigured && <p className="rounded-xl border border-amber-200/15 bg-amber-300/[.07] p-3 text-xs text-amber-100">Имэйл үйлчилгээ тохируулаагүй байна. Хаягтай оролцогчдын хувийн холбоосыг энд үүсгээд гараар илгээнэ.</p>}
+                  {missingEmails.length > 0 && <p className="text-xs text-amber-100/80">Имэйлгүй {missingEmails.length} хүний урилга үүсэхгүй. Эхлээд оролцогчийн имэйлийг нэмнэ үү.</p>}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[.07] pt-4">
+                    <div>
+                      <StateBadge ready={settings.invitationsPublished}>{settings.invitationsPublished ? "Урилга нийтэлсэн" : "Урилга илгээгээгүй"}</StateBadge>
+                      <p className="mt-2 text-[11px] text-ivory/45">Дахин илгээхэд оролцогч бүрийн холбоос шинэчлэгдэнэ.</p>
+                    </div>
+                    <Button disabled={!inviteCandidates.length || sendingInvitations} onClick={() => ask(
+                      `${inviteCandidates.length} оролцогчид хувийн урилга ${data.emailConfigured ? "имэйлээр илгээх" : "холбоос үүсгэх"} үү?`,
+                      () => { void sendInvitations(); },
+                    )}>
+                      <Send className="h-4 w-4" />{sendingInvitations ? "Бэлтгэж байна..." : settings.invitationsPublished ? "Урилгыг дахин илгээх" : "Урилга илгээх"}
+                    </Button>
+                  </div>
+                  {links.length > 0 && (
+                    <div className="space-y-2 rounded-xl border border-gold/15 bg-black/10 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-medium text-gold">Гараар илгээх хувийн холбоосууд</p>
+                        <Button size="sm" variant="outline" onClick={() => void copyToClipboard(links.map((link) => `${link.name}: ${link.link}`).join("\n"), "Хувийн холбоосууд")}><Copy className="h-3.5 w-3.5" />Бүгдийг хуулах</Button>
+                      </div>
+                      <div className="max-h-52 space-y-1 overflow-y-auto">
+                        {links.map((item) => <p key={item.name} className="break-all text-[11px] text-ivory/65"><b>{item.name}:</b> {item.link}</p>)}
+                      </div>
+                    </div>
+                  )}
+                </Card>
+
+                <Card className="space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[.18em] text-gold/60">02 · ХУВИЙН МЭДЭЭЛЭЛ</p>
+                      <h3 className="mt-1 font-serif text-2xl text-gold">Монита ба арга хэмжээ</h3>
+                      <p className="mt-1 text-sm text-ivory/60">Хос, хэзээ-хаана, өнгө болон хувийн хувцаслалтын кодыг илгээнэ.</p>
+                    </div>
+                    <span className="rounded-xl border border-gold/20 bg-gold/[.07] p-2.5 text-gold"><Sparkles className="h-5 w-5" /></span>
+                  </div>
+                  <div className="space-y-2">
+                    {[
+                      { label: "Имэйл үйлчилгээ", ready: data.emailConfigured, detail: data.emailConfigured ? "Илгээх боломжтой" : "Gmail эсвэл Resend тохиргоо шаардлагатай" },
+                      { label: "Хослол", ready: savedAssignmentsComplete && draftMatchesSaved, detail: savedAssignmentsComplete && draftMatchesSaved ? "Бүгд бүрэн хадгалагдсан" : "Бүх хослолыг хадгална уу" },
+                      { label: "Хувийн код", ready: missingDressCodes.length === 0 && participants.length > 0, detail: missingDressCodes.length ? `${missingDressCodes.length} хүний код дутуу` : "Бүх хүний код бэлэн" },
+                      { label: "Өнгө ба имэйл", ready: !missingDressColors && missingEmails.length === 0, detail: `${missingEmails.length} имэйл дутуу · ${missingDressColors ? "өнгө тохируулаагүй" : `${settings.dress.colors.length} өнгө`}` },
+                    ].map((item) => (
+                      <div key={item.label} className="flex items-center gap-3 rounded-xl border border-white/[.06] bg-white/[.02] px-3 py-2.5">
+                        <span className={`flex h-7 w-7 items-center justify-center rounded-full ${item.ready ? "bg-emerald-300/10 text-emerald-200" : "bg-amber-300/10 text-amber-100"}`}>{item.ready ? <Check className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}</span>
+                        <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-ivory">{item.label}</span><span className="block text-[10px] text-ivory/45">{item.detail}</span></span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[.07] pt-4">
+                    <div><StateBadge ready={allDetailsReady}>{allDetailsReady ? "Бүгд илгээхэд бэлэн" : `${readyRecipientCount}/${participants.length} хүн бэлэн`}</StateBadge><p className="mt-2 text-[11px] text-ivory/45">Илгээхэд бэлэн хүнд дангаар нь ч илгээж болно.</p></div>
+                    <Button disabled={!allDetailsReady || sendingDetails} onClick={() => ask(
+                      `${participants.length} оролцогчид хувийн Монита болон арга хэмжээний мэдээллийг илгээх үү?`,
+                      () => { void sendFinalDetails(); },
+                    )}>
+                      <Mail className="h-4 w-4" />{sendingDetails ? "Илгээж байна..." : "Бүгдэд илгээх / шинэчлэх"}
+                    </Button>
+                  </div>
+                </Card>
+              </div>
+
+              <Card className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><h3 className="font-serif text-xl text-gold">Нэг хүнд илгээх</h3><p className="mt-1 text-xs text-ivory/55">Хувийн мэдээлэл бэлэн болсон оролцогчийг сонгоно.</p></div>
+                  <div className="relative w-full max-w-xs">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ivory/40" />
+                    <Input className="pl-9" placeholder="Нэр эсвэл имэйл хайх" value={recipientQuery} onChange={(event) => setRecipientQuery(event.target.value)} />
+                  </div>
+                </div>
+                <div className="grid gap-2 md:grid-cols-2">
+                  {filteredRecipients.map((person) => {
+                    const ready = canSendIndividual(person);
+                    return (
+                      <div key={person.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[.07] bg-white/[.025] p-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-ivory">{person.name}</p>
+                          <p className="mt-0.5 truncate text-[11px] text-ivory/45">{person.email ?? "Имэйл хаяг дутуу"}{savedMap[person.name] ? ` · Монита: ${savedMap[person.name]}` : " · Хослол хийгдээгүй"}</p>
+                          {!person.dressCode?.trim() && <p className="mt-1 text-[10px] text-amber-100">Хувийн хувцасны код дутуу</p>}
+                        </div>
+                        <Button size="sm" variant={ready ? "outline" : "ghost"} disabled={!ready || !!sendingParticipant} onClick={() => void sendParticipantDetails(person)}>
+                          <Mail className="h-4 w-4" />{sendingParticipant === person.name ? "Илгээж байна" : "Илгээх"}
+                        </Button>
+                      </div>
+                    );
+                  })}
+                  {!filteredRecipients.length && <p className="col-span-full py-6 text-center text-sm text-ivory/50">Хайлтад тохирох оролцогч алга.</p>}
+                </div>
+              </Card>
+            </div>
+          )}
+
+          {tab === "dress" && (
+            <div className="space-y-4">
+              <Card>
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                  <div><h3 className="font-serif text-2xl text-gold">Нийт хувцаслалтын код</h3><p className="mt-1 text-sm text-ivory/55">Нийт сэдэв болон өнгөний чиглэлийг нийтэлнэ.</p></div>
+                  <StateBadge ready={settings.dressPublished}>{settings.dressPublished ? "Нийтэлсэн" : "Ноорог"}</StateBadge>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div><Label>Сэдэв</Label><Input value={dress.theme} onChange={(event) => setDress({ ...dress, theme: event.target.value })} placeholder="Жишээ: Өвлийн үлгэр" /></div>
+                  <div><Label>Өнгө (таслалаар тусгаарлана)</Label><Input value={dress.colors.join(", ")} onChange={(event) => setDress({ ...dress, colors: event.target.value.split(",").map((color) => color.trim()).filter(Boolean) })} placeholder="Алтлаг, хар хөх" /></div>
+                  <div className="md:col-span-2"><Label>Тайлбар</Label><Textarea value={dress.description} onChange={(event) => setDress({ ...dress, description: event.target.value })} placeholder="Оролцогчдод өгөх нэмэлт тайлбар" /></div>
+                  <div><Label>Хувцасны зөвлөмж</Label><Input value={dress.clothing} onChange={(event) => setDress({ ...dress, clothing: event.target.value })} /></div>
+                  <div><Label>Дагалдах зүйл</Label><Input value={dress.accessories} onChange={(event) => setDress({ ...dress, accessories: event.target.value })} /></div>
+                  <div className="md:col-span-2"><Label>Зургийн холбоос (мөр бүрт нэг)</Label><Textarea value={dress.images.join("\n")} onChange={(event) => setDress({ ...dress, images: event.target.value.split("\n").map((url) => url.trim()).filter(Boolean) })} /></div>
+                </div>
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-white/[.07] pt-4">
+                  <Button onClick={() => void put({ dress }, "Хувцаслалтын мэдээлэл хадгалагдлаа.")}><Check className="h-4 w-4" />Хадгалах</Button>
+                  <Button variant={settings.dressPublished ? "outline" : "default"} onClick={() => ask(
+                    settings.dressPublished ? "Хувцаслалтын мэдээллийг оролцогчдоос нуух уу?" : "Хувцаслалтын мэдээллийг оролцогчдод нийтлэх үү?",
+                    () => { void put({ dressPublished: !settings.dressPublished }, settings.dressPublished ? "Хувцаслалтын мэдээллийг нуув." : "Хувцаслалтын мэдээллийг нийтэллээ."); },
+                  )}>{settings.dressPublished ? "Нийтлэлийг нуух" : "Оролцогчдод нийтлэх"}</Button>
+                </div>
+              </Card>
+
+              <Card className="space-y-4">
+                <div>
+                  <h3 className="font-serif text-2xl text-gold">Хүн бүрийн хувийн код</h3>
+                  <p className="mt-1 text-sm text-ivory/55">Хувийн код имэйлд хамт илгээгдэнэ. Төлөвийг мөрийн хажуугаас хянаарай.</p>
+                </div>
+                <div className="grid gap-2 lg:grid-cols-2">
+                  {participants.map((person) => (
+                    <div key={person.id} className="grid items-center gap-2 rounded-xl border border-white/[.06] bg-white/[.02] p-3 sm:grid-cols-[minmax(120px,.7fr)_minmax(180px,1.3fr)]">
+                      <div className="min-w-0"><Label htmlFor={`dress-${person.id}`} className="truncate">{person.name}</Label><p className="mt-1 truncate text-[10px] text-ivory/40">{person.email ?? "Имэйл дутуу"}</p></div>
+                      <div className="relative">
+                        <Input id={`dress-${person.id}`} defaultValue={person.dressCode ?? ""} placeholder="Хувийн код" onBlur={(event) => void updateParticipantField(person, "dressCode", event.target.value)} />
+                        {savingParticipant === `dressCode:${person.id}` && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gold">Хадгалж байна</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </div>
+          )}
+
+          {tab === "program" && (
+            <div className="grid gap-4 xl:grid-cols-2">
+              <Card className="space-y-5">
+                <section>
+                  <div className="mb-3 flex items-center gap-2"><FileText className="h-4 w-4 text-gold" /><h3 className="font-serif text-xl text-gold">Зарлал</h3></div>
+                  <div className="flex gap-2">
+                    <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Шинэ зарлал бичих" />
+                    <Button size="icon" aria-label="Зарлал нэмэх" disabled={!note.trim()} onClick={() => {
+                      const text = note.trim();
+                      void put({ announcements: [{ id: crypto.randomUUID(), text, at: new Date().toISOString() }, ...settings.announcements] }, "Зарлал нэмлээ.").then(() => setNote(""));
+                    }}><Plus className="h-4 w-4" /></Button>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {settings.announcements.map((announcement) => (
+                      <div key={announcement.id} className="flex items-start justify-between gap-3 rounded-xl border border-white/[.06] bg-white/[.025] p-3 text-sm">
+                        <span>{announcement.text}</span>
+                        <button aria-label="Зарлал устгах" className="text-ivory/50 hover:text-rose-200" onClick={() => void put({ announcements: settings.announcements.filter((item) => item.id !== announcement.id) })}><X className="h-4 w-4" /></button>
+                      </div>
+                    ))}
+                    {!settings.announcements.length && <p className="text-xs text-ivory/45">Одоогоор зарлал алга.</p>}
+                  </div>
+                </section>
+
+                <section className="border-t border-white/[.07] pt-5">
+                  <div className="mb-3 flex items-center gap-2"><CalendarDays className="h-4 w-4 text-gold" /><h3 className="font-serif text-xl text-gold">Хөтөлбөр</h3></div>
+                  <div className="grid gap-2 sm:grid-cols-[100px_1fr_auto]">
+                    <Input value={activity.time} onChange={(event) => setActivity({ ...activity, time: event.target.value })} placeholder="20:00" aria-label="Эхлэх цаг" />
+                    <Input value={activity.title} onChange={(event) => setActivity({ ...activity, title: event.target.value })} placeholder="Үйл ажиллагаа" aria-label="Үйл ажиллагааны нэр" />
+                    <Button size="sm" disabled={!activity.title.trim()} onClick={() => {
+                      const item = { id: crypto.randomUUID(), time: activity.time.trim(), title: activity.title.trim() };
+                      void put({ activities: [...settings.activities, item] }, "Хөтөлбөрт нэмлээ.").then(() => setActivity({ time: "", title: "" }));
+                    }}><Plus className="h-4 w-4" />Нэмэх</Button>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {settings.activities.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[.06] bg-white/[.025] px-3 py-2.5 text-sm">
+                        <span><b className="mr-3 text-gold">{item.time || "—"}</b>{item.title}</span>
+                        <button aria-label="Хөтөлбөр устгах" className="text-ivory/50 hover:text-rose-200" onClick={() => void put({ activities: settings.activities.filter((row) => row.id !== item.id) })}><X className="h-4 w-4" /></button>
+                      </div>
+                    ))}
+                    {!settings.activities.length && <p className="text-xs text-ivory/45">Хөтөлбөр хараахан оруулаагүй байна.</p>}
+                  </div>
+                </section>
+              </Card>
+
+              <div className="space-y-4">
+                <Card>
+                  <div className="mb-3 flex items-center gap-2"><MapPin className="h-4 w-4 text-gold" /><h3 className="font-serif text-xl text-gold">Зураг, холбоос</h3></div>
+                  <Label htmlFor="photos">Мөр бүрт нэг URL</Label>
+                  <Textarea id="photos" value={photosText} onChange={(event) => setPhotosText(event.target.value)} onBlur={() => {
+                    const photos = photosText.split("\n").map((url) => url.trim()).filter(Boolean);
+                    if (JSON.stringify(photos) !== JSON.stringify(settings.photos)) void put({ photos }, "Зургийн холбоос хадгаллаа.");
+                  }} placeholder="https://..." />
+                  <p className="mt-2 text-[11px] text-ivory/45">Үндсэн байршил: {EVENT.location.name}</p>
+                </Card>
+                <Card>
+                  <div className="mb-3 flex items-center gap-2"><Settings2 className="h-4 w-4 text-gold" /><h3 className="font-serif text-xl text-gold">Төлбөрийн мэдээлэл</h3></div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {([["bank", "Банк"], ["account", "Данс"], ["owner", "Эзэмшигч"], ["memo", "Гүйлгээний утга"]] as const).map(([key, label]) => (
+                      <div key={key}><Label htmlFor={`payment-${key}`}>{label}</Label><Input id={`payment-${key}`} value={pay[key]} onChange={(event) => setPay({ ...pay, [key]: event.target.value })} /></div>
+                    ))}
+                  </div>
+                  <div className="mt-3"><Label>Төлбөр төлөх хугацаа</Label><DatePicker value={pay.due} onChange={(due) => setPay({ ...pay, due })} /></div>
+                  <Button className="mt-4" size="sm" onClick={() => void put({ payment: pay }, "Төлбөрийн мэдээлэл хадгаллаа.")}>Хадгалах</Button>
+                </Card>
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       <AnimatePresence>
-        {dlg && (
+        {dialog && (
           <motion.div
             className="fixed inset-0 z-50 flex items-center justify-center bg-[#030711]/80 p-4 backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onMouseDown={(event) => { if (event.target === event.currentTarget) setDlg(null); }}
+            onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}
           >
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-labelledby="dashboard-confirm-title"
+              aria-labelledby="organizer-confirm-title"
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -460,16 +1103,13 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             >
               <Card className="overflow-hidden border-gold/25 bg-[#0b1427]/95 p-0 shadow-[0_30px_100px_rgba(0,0,0,.65)]">
                 <div className="flex items-start gap-4 bg-gradient-to-br from-gold/[.12] to-transparent p-5 sm:p-6">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/25 bg-gold/10 text-gold"><CircleHelp className="h-5 w-5" /></span>
-                  <div className="flex-1">
-                    <h2 id="dashboard-confirm-title" className="font-serif text-2xl text-gold">Үйлдлийг баталгаажуулах</h2>
-                    <p className="mt-2 text-sm leading-relaxed text-ivory/75">{dlg.text}</p>
-                  </div>
-                  <Button size="icon" variant="ghost" aria-label="Цонх хаах" onClick={() => setDlg(null)}><X className="h-4 w-4" /></Button>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/25 bg-gold/10 text-gold"><CircleAlert className="h-5 w-5" /></span>
+                  <div className="flex-1"><h2 id="organizer-confirm-title" className="font-serif text-2xl text-gold">Үйлдлээ баталгаажуулах</h2><p className="mt-2 text-sm leading-relaxed text-ivory/75">{dialog.text}</p></div>
+                  <Button size="icon" variant="ghost" aria-label="Цонх хаах" onClick={() => setDialog(null)}><X className="h-4 w-4" /></Button>
                 </div>
                 <div className="flex justify-end gap-2 border-t border-white/10 p-4">
-                  <Button size="sm" variant="outline" onClick={() => setDlg(null)}>Болих</Button>
-                  <Button size="sm" onClick={() => { const action = dlg.run; setDlg(null); action(); }}>Үргэлжлүүлэх</Button>
+                  <Button size="sm" variant="outline" onClick={() => setDialog(null)}>Болих</Button>
+                  <Button size="sm" onClick={() => { const action = dialog.run; setDialog(null); action(); }}>Үргэлжлүүлэх<ChevronRight className="h-4 w-4" /></Button>
                 </div>
               </Card>
             </motion.div>

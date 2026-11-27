@@ -4,7 +4,7 @@ import { emailConfigured, sendInvitation } from "@/lib/email";
 import { ok, fail, publicErr } from "@/lib/http";
 
 // Publishes invitations: creates a private token per participant and (if configured) emails the link.
-// Without RESEND_API_KEY nothing is emailed; the links are returned so the organizer can send them manually.
+// Without an email provider configured, the links are returned for manual sharing.
 export async function POST() {
   try {
     if (!(await isAdmin())) return fail("Эрх хүрэхгүй байна.", 401);
