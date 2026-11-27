@@ -35,7 +35,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/event/Skeleton";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import type { Dress, Payment } from "@/types";
 import type { SettingsDoc } from "@/lib/db";
@@ -842,22 +842,25 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                           {isLocked && <span className="rounded-full bg-gold/10 px-2 py-1 text-[10px] text-gold">Хүрдээр сонгосон · түгжээтэй</span>}
                         </div>
                         <Select
-                          aria-label={`${giver.name}-д Монита оноох`}
-                          value={draftMap[giver.name] ?? ""}
+                          value={draftMap[giver.name] ?? "unassigned"}
                           disabled={settings.monitaReleased || isLocked}
-                          onChange={(event) => {
-                            const receiver = event.target.value;
-                            if (receiver) assignReceiver(giver.name, receiver);
-                            else clearAssignment(giver.name);
+                          onValueChange={(receiver) => {
+                            if (receiver === "unassigned") clearAssignment(giver.name);
+                            else assignReceiver(giver.name, receiver);
                           }}
                         >
-                          <option value="">Монитагаа сонгоно уу</option>
-                          {participants
-                            .filter((candidate) =>
-                              candidate.name !== giver.name &&
-                              (!assignedReceiverNames.has(candidate.name) || draftMap[giver.name] === candidate.name),
-                            )
-                            .map((candidate) => <option key={candidate.name} value={candidate.name}>{candidate.name}</option>)}
+                          <SelectTrigger aria-label={`${giver.name}-д Монита оноох`} className="h-11">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="unassigned">Монитагаа сонгоно уу</SelectItem>
+                            {participants
+                              .filter((candidate) =>
+                                candidate.name !== giver.name &&
+                                (!assignedReceiverNames.has(candidate.name) || draftMap[giver.name] === candidate.name),
+                              )
+                              .map((candidate) => <SelectItem key={candidate.name} value={candidate.name}>{candidate.name}</SelectItem>)}
+                          </SelectContent>
                         </Select>
                       </div>
                     </Card>

@@ -4,7 +4,7 @@ import { api } from "@/lib/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function RegistrationForm({ onDone }: { onDone: (confirmed: boolean) => void }) {
   const [participants, setParticipants] = useState<string[]>([]);
@@ -53,15 +53,27 @@ export function RegistrationForm({ onDone }: { onDone: (confirmed: boolean) => v
         <div className="space-y-1.5">
           <Label htmlFor="n">Нэр</Label>
           <Select
-            id="n"
-            autoComplete="name"
             required
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onValueChange={setName}
             disabled={loadingNames || participants.length === 0}
           >
-            <option value="" disabled>{loadingNames ? "Нэрсийг ачаалж байна..." : "Нэрээ сонгоно уу"}</option>
-            {participants.map((participant) => <option key={participant} value={participant} className="bg-navy text-ivory">{participant}</option>)}
+            <SelectTrigger id="n" aria-label="Оролцогчийн нэр">
+              <SelectValue placeholder={loadingNames ? "Нэрсийг ачаалж байна..." : "Нэрээ сонгоно уу"} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Оролцогчдын нэрс</SelectLabel>
+                {participants.map((participant) => (
+                  <SelectItem key={participant} value={participant}>
+                    <span className="mr-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-gold/20 bg-gold/10 text-xs font-semibold text-gold">
+                      {participant.slice(0, 1)}
+                    </span>
+                    {participant}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5">
