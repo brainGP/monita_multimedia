@@ -47,7 +47,10 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, i
     try {
       const result = await api<{ wants: string[]; avoids: string[] }>("/api/monita/preferences", {
         method: "PUT",
-        body: { wants, avoids },
+        body: {
+          wants: wants.filter((name) => participants.some((person) => person.name === name)),
+          avoids: avoids.filter((name) => participants.some((person) => person.name === name)),
+        },
       });
       setWants(result.wants);
       setAvoids(result.avoids);

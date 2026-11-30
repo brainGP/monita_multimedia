@@ -27,19 +27,16 @@ export async function PUT(req: Request) {
     const body = schema.safeParse(await req.json().catch(() => null));
     if (!body.success) return fail("Сонголтын мэдээлэл буруу байна.");
 
-    const wants = [...new Set(body.data.wants)];
-    const avoids = [...new Set(body.data.avoids)];
+    const { participants } = await cols();
+    const names = new Set((await participants.find({}, { projection: { name: 1 } }).toArray()).map((p) => p.name));
+    // Saved preferences can outlive a removed or renamed participant.
+    const wants = [...new Set(body.data.wants)].filter((name) => names.has(name));
+    const avoids = [...new Set(body.data.avoids)].filter((name) => names.has(name));
     if (wants.includes(participant.name) || avoids.includes(participant.name)) {
       return fail("Өөрийгөө сонгох боломжгүй.");
     }
     if (wants.some((name) => avoids.includes(name))) {
       return fail("Нэг хүнийг хүссэн болон хүсээгүй жагсаалтад давхар оруулж болохгүй.");
-    }
-
-    const { participants } = await cols();
-    const names = new Set((await participants.find({}, { projection: { name: 1 } }).toArray()).map((p) => p.name));
-    if ([...wants, ...avoids].some((name) => !names.has(name))) {
-      return fail("Сонгосон хүн оролцогчдын жагсаалтад байхгүй байна.");
     }
 
     await participants.updateOne({ _id: participant._id }, { $set: { monitaWants: wants, monitaAvoids: avoids } });

@@ -10,12 +10,14 @@ export async function GET() {
     const s = await getSettings();
     const { participants, assignments } = await cols();
     const all = await participants.find({}, { projection: { name: 1, confirmed: 1 } }).sort({ name: 1 }).toArray();
+    const names = new Set(all.map((person) => person.name));
     const assignment = await assignments.findOne({ _id: "main" });
     return ok({
       me: {
         name: p.name, confirmed: p.confirmed, wish: p.wish ?? null,
         dressCode: s.dressPublished ? p.dressCode ?? null : null,
-        monitaWants: p.monitaWants ?? [], monitaAvoids: p.monitaAvoids ?? [],
+        monitaWants: (p.monitaWants ?? []).filter((name) => names.has(name)),
+        monitaAvoids: (p.monitaAvoids ?? []).filter((name) => names.has(name)),
         monitaAssigned: !!assignment?.map[p.name],
         monitaReceiver: assignment?.map[p.name] ?? null,
       },

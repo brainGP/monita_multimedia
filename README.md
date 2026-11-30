@@ -22,6 +22,7 @@ Next.js 14 (App Router) + TypeScript + Tailwind + shadcn/ui-style components + F
 - Participants select their preloaded name, enter their own email, and set a password on first sign-in. Passwords are stored as scrypt hashes; sign-in only shows non-secret event info.
 - The organizer can send a personalized final email with the event time and place, each participant's Monita assignment, personal dress code, and event colors after completing those details.
 - Participants' private Monita preferences and gender are visible only to the organizer. The organizer can assign partners manually or use the weighted random draw; the complete assignment map is stored in MongoDB and never sent as a list.
+- Preferences for names no longer in the participant list are omitted when loading or saving, so removed or renamed participants do not block continuing to the wheel. Existing assignments stay locked.
 - A person sees their Monita only through their private link `/m/<token>` (token is emailed; only its SHA-256 hash is stored). Typing someone else's email cannot reveal their Monita.
 - Organizer area is protected by `ADMIN_PASSWORD` + signed httpOnly cookie, checked on every admin API route.
 - Rate limiting is in-memory (fine for one instance; use Upstash/Redis if you scale out).
