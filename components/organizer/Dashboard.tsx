@@ -359,9 +359,9 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const name = newName.trim();
     if (!name) return;
     try {
-      await api("/api/admin/participants", { body: { name } });
+      const result = await api<{ resetCount: number }>("/api/admin/participants", { body: { name } });
       setNewName("");
-      notify(`${name}-ийг оролцогчдын жагсаалтад нэмлээ.`);
+      notify(`${name}-ийг оролцогчдын жагсаалтад нэмлээ.${result.resetCount ? ` ${result.resetCount} хүн хүрдээ дахин эргүүлнэ.` : ""}`);
       await load();
     } catch (error) {
       notify(errorMessage(error, "Оролцогч нэмэхэд алдаа гарлаа."), "error");
@@ -722,9 +722,8 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                           size="icon"
                           variant="ghost"
                           aria-label={`${person.name}-ийг устгах`}
-                          disabled={data.hasAssignments}
-                          onClick={() => ask(`«${person.name}»-ийг оролцогчдын жагсаалтаас устгах уу?`, () => {
-                            void run(() => api("/api/admin/participants", { method: "DELETE", body: { id: person.id } }), `${person.name}-ийг устгалаа.`);
+                          onClick={() => ask(`«${person.name}»-ийг оролцогчдын жагсаалтаас устгах уу? Хамаарах хослол чөлөөлөгдөж, тухайн хүмүүс хүрдээ дахин эргүүлнэ.`, () => {
+                            void run(() => api("/api/admin/participants", { method: "DELETE", body: { id: person.id } }), `${person.name}-ийг устгалаа. Хамаарах хүмүүс хүрдээ дахин эргүүлнэ.`);
                           })}
                         ><X className="h-4 w-4" /></Button>
                       </div>
@@ -736,7 +735,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                   <Input className="max-w-sm" placeholder="Шинэ оролцогчийн нэр" value={newName} onChange={(event) => setNewName(event.target.value)} />
                   <Button size="sm" disabled={!newName.trim()} onClick={() => void addParticipant()}><Plus className="h-4 w-4" />Оролцогч нэмэх</Button>
                 </div>
-                {data.hasAssignments && <p className="text-xs text-ivory/45">Хослол үүссэн тул оролцогч устгах боломжгүй.</p>}
+                <p className="text-xs text-ivory/45">Хүрд нээлттэй үед ч хүн нэмж, хасаж болно. Шаардлагатай хослолууд чөлөөлөгдөж, тухайн хүмүүс дахин сугална. Монита нийтэд нээсэн бол дахин нээх шаардлагатай.</p>
               </Card>
             </div>
           )}

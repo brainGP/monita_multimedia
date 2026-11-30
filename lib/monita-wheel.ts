@@ -9,7 +9,7 @@ function allowed(giver: PersonPreferences, receiver: string, exclusions: Set<str
     !exclusions.has(`${giver.name}→${receiver}`);
 }
 
-function hasCompleteMatching(
+export function hasCompleteMatching(
   givers: PersonPreferences[],
   receivers: string[],
   exclusions: Set<string>,
@@ -38,6 +38,49 @@ function hasCompleteMatching(
     return false;
   };
   return orderedGivers.every((giver) => assign(giver.name, new Set()));
+}
+
+// Keep existing draws until the remaining people can complete the draw again.
+export function reconcileRoster(
+  people: PersonPreferences[],
+  previous: Record<string, string>,
+  spun: string[],
+  exclusions: [string, string][],
+) {
+  const names = new Set(people.map((person) => person.name));
+  const map = Object.fromEntries(Object.entries(previous).filter(
+    ([giver, receiver]) => names.has(giver) && names.has(receiver),
+  ));
+  const banned = new Set(exclusions.map(([from, to]) => `${from}→${to}`));
+  const canFinish = () => {
+    const taken = new Set(Object.values(map));
+    return hasCompleteMatching(
+      people.filter((person) => !map[person.name]),
+      people.map((person) => person.name).filter((name) => !taken.has(name)),
+      banned,
+    );
+  };
+  const candidates = Object.keys(map).sort((a, b) => Number(spun.includes(a)) - Number(spun.includes(b)));
+  if (!canFinish()) {
+    // A single released pair normally accommodates an added person or a removed cycle.
+    const single = candidates.find((giver) => {
+      const receiver = map[giver];
+      delete map[giver];
+      const possible = canFinish();
+      map[giver] = receiver;
+      return possible;
+    });
+    if (single) delete map[single];
+    else for (const giver of candidates) {
+      delete map[giver];
+      if (canFinish()) break;
+    }
+  }
+  return {
+    map,
+    spun: spun.filter((name) => !!map[name]),
+    reset: Object.keys(previous).filter((name) => names.has(name) && !map[name]),
+  };
 }
 
 export function getWheelOptions(

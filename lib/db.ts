@@ -33,6 +33,7 @@ export async function cols() {
   const db = client.db(process.env.MONGODB_DB || "monita");
   await (g._ready ??= init(db));
   return {
+    startSession: () => client.startSession(),
     participants: db.collection<Participant>("participants"),
     settings: db.collection<SettingsDoc>("settings"),
     assignments: db.collection<{
