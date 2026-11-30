@@ -1,4 +1,5 @@
 "use client";
+import { DressPartner } from "./DressPartner";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { api } from "@/lib/client";
@@ -7,25 +8,25 @@ import { Button } from "@/components/ui/button";
 import { AnimatedGiftBox } from "@/components/animations/AnimatedGiftBox";
 import { goldConfetti } from "@/components/animations/confetti";
 
-type Props = { token?: string; released: boolean };
-export function MonitaReveal({ token, released }: Props) {
+type Props = { token?: string; released: boolean; dressPartner?: string | null };
+export function MonitaReveal({ token, released, dressPartner: initialDressPartner }: Props) {
   const [phase, setPhase] = useState<"idle" | "shake" | "open" | "done">("idle");
+  const [dressPartner, setDressPartner] = useState<string | null>(null);
   const [who, setWho] = useState(""); const [err, setErr] = useState(""); const [show, setShow] = useState(false);
   const reveal = async () => {
-    if (!token) return;
     setErr(""); setShow(true); setPhase("shake");
     try {
-      const [r] = await Promise.all([api<{ receiver: string }>("/api/monita/reveal", { body: { token } }), new Promise((r) => setTimeout(r, 1500))]);
-      setWho(r.receiver); setPhase("open"); goldConfetti({ particleCount: 180, origin: { y: 0.45 } });
+      const [r] = await Promise.all([api<{ receiver: string; dressPartner: string | null }>("/api/monita/reveal", { body: { token } }), new Promise((r) => setTimeout(r, 1500))]);
+      setWho(r.receiver); setDressPartner(r.dressPartner); setPhase("open"); goldConfetti({ particleCount: 180, origin: { y: 0.45 } });
       setTimeout(() => { setPhase("done"); goldConfetti({ particleCount: 120, spread: 120, origin: { y: 0.7 } }); }, 1100);
     } catch (e: any) { setErr(e.message); setShow(false); setPhase("idle"); }
   };
   return (
     <div className="text-center">
-      <AnimatedGiftBox state="idle" />
+      <button type="button" onClick={reveal} disabled={!released} aria-label="Монита болон хувцаслах хосоо харах" className="rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-default"><AnimatedGiftBox state="idle" /></button>
       {!released ? (<><p className="mx-auto mt-4 max-w-sm text-ivory/80">Таны баярлуулах хүн тун удахгүй тодорно.</p><p className="mt-2 text-gold">Сугалаа хүлээгдэж байна</p></>)
-        : token ? (<Button className="mt-6" onClick={reveal}>Монитагаа тодруулах</Button>)
-        : (<p className="mx-auto mt-4 max-w-sm text-sm text-ivory/80">Монитагаа тодруулахын тулд имэйлээр ирсэн хувийн урилгын холбоосоо нээнэ үү.</p>)}
+        : (<Button className="mt-6" onClick={reveal}>Монита харах</Button>)}
+      {!released && <DressPartner partner={initialDressPartner} />}
       <p className="mt-2 text-sm text-red-300">{err}</p>
       <AnimatePresence>
         {show && (
@@ -39,6 +40,7 @@ export function MonitaReveal({ token, released }: Props) {
                 <p className="font-serif text-5xl text-gold drop-shadow-[0_0_24px_#E8C477] sm:text-6xl">{who}</p>
                 <p className="mt-4 text-sm text-ivory/75">Энэ хүнийг баярлуулах нууц даалгавар танд ирлээ.</p>
                 <p className="mt-2 text-sm text-gold">Монитагаа бусдад хэлэлгүй, бэлгээ нууцлаарай.</p>
+                <DressPartner partner={dressPartner} />
                 <div className="mt-6 flex flex-wrap justify-center gap-2"><Button size="sm" variant="outline" onClick={() => setShow(false)}>Монитагаа нуух</Button><Button size="sm" onClick={() => { setShow(false); setTimeout(reveal, 200); }}>Дахин харах</Button></div>
               </motion.div>)}
           </motion.div>)}

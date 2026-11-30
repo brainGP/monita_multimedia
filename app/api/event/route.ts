@@ -1,3 +1,4 @@
+import { getDressPartner } from "@/config/dress-partners";
 import { cols, getSettings } from "@/lib/db";
 import { currentParticipant } from "@/lib/auth";
 import { ok, fail, publicErr } from "@/lib/http";
@@ -18,6 +19,7 @@ export async function GET() {
         dressCode: s.dressPublished ? p.dressCode ?? null : null,
         monitaWants: (p.monitaWants ?? []).filter((name) => names.has(name)),
         monitaAvoids: (p.monitaAvoids ?? []).filter((name) => names.has(name)),
+        dressPartner: getDressPartner(p.name),
         monitaAssigned: !!assignment?.map[p.name],
         monitaReceiver: assignment?.map[p.name] ?? null,
       },

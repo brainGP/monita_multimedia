@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { EVENT } from "@/config/event";
+import { getDressPartner, DRESS_PAIRS } from "@/config/dress-partners";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/event/Skeleton";
@@ -242,7 +243,6 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
   const spunNames = new Set(data.assignmentSpun);
   const emailCount = participants.filter((person) => person.email).length;
   const missingEmails = participants.filter((person) => !person.email);
-  const missingDressCodes = participants.filter((person) => !person.dressCode?.trim());
   const invitationSentCount = participants.filter((person) => person.inviteStatus === "sent").length;
   const draftAssignmentCount = participants.filter((person) => !!draftMap[person.name]).length;
   const savedAssignmentsComplete = data.hasAssignments &&
@@ -260,24 +260,18 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     new Set(Object.values(draftMap)).size === participants.length;
   const draftMatchesSaved = participants.every((person) => draftMap[person.name] === savedMap[person.name]) &&
     Object.keys(draftMap).length === Object.keys(savedMap).length;
-  const missingDressColors = !settings.dress.colors?.length;
 
   const canSendIndividual = (person: Participant) =>
     data.emailConfigured &&
     !!person.email &&
-    !!person.dressCode?.trim() &&
-    !missingDressColors &&
-    !!savedMap[person.name] &&
     savedMap[person.name] !== person.name &&
     draftMap[person.name] === savedMap[person.name];
 
   const readyRecipientCount = participants.filter(canSendIndividual).length;
   const allDetailsReady = data.emailConfigured &&
-    savedAssignmentsComplete &&
     draftMatchesSaved &&
-    missingEmails.length === 0 &&
-    missingDressCodes.length === 0 &&
-    !missingDressColors;
+    emailCount > 0 &&
+    participants.filter((person) => person.email).every(canSendIndividual);
   const assignedReceiverNames = new Set(Object.values(draftMap));
   const availableReceivers = participants.filter((person) => !assignedReceiverNames.has(person.name));
   const filteredRecipients = participants.filter((person) => {
@@ -288,7 +282,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
   const checks = [
     { done: emailCount === participants.length && participants.length > 0, label: "Имэйл хаяг бүрэн" },
     { done: savedAssignmentsComplete && draftMatchesSaved, label: "Монита хослол хадгалсан" },
-    { done: missingDressCodes.length === 0 && !missingDressColors, label: "Хувцаслалтын код бэлэн" },
+    { done: true, label: "Хувцаслах хосууд тохируулсан" },
     { done: data.emailConfigured, label: "Имэйл үйлчилгээ тохируулсан" },
   ];
   const preparationPercent = Math.round(checks.filter((check) => check.done).length / checks.length * 100);
@@ -603,9 +597,9 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                         target: "monita" as Tab,
                       },
                       {
-                        label: "Хувийн хувцасны код",
-                        detail: missingDressCodes.length ? `${missingDressCodes.length} хүний код дутуу` : "Бүх код оруулсан",
-                        done: missingDressCodes.length === 0 && participants.length > 0,
+                        label: "Хувцаслах хос",
+                        detail: `${DRESS_PAIRS.length} хос тохируулсан`,
+                        done: true,
                         target: "dress" as Tab,
                       },
                       {
@@ -927,16 +921,16 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     <div>
                       <p className="text-[10px] uppercase tracking-[.18em] text-gold/60">02 · ХУВИЙН МЭДЭЭЛЭЛ</p>
                       <h3 className="mt-1 font-serif text-2xl text-gold">Монита ба арга хэмжээ</h3>
-                      <p className="mt-1 text-sm text-ivory/60">Хос, хэзээ-хаана, өнгө болон хувийн хувцаслалтын кодыг илгээнэ.</p>
+                      <p className="mt-1 text-sm text-ivory/60">Монита, хамт хувцаслах хос болон арга хэмжээний мэдээллийг илгээнэ.</p>
                     </div>
                     <span className="rounded-xl border border-gold/20 bg-gold/[.07] p-2.5 text-gold"><Sparkles className="h-5 w-5" /></span>
                   </div>
                   <div className="space-y-2">
                     {[
                       { label: "Имэйл үйлчилгээ", ready: data.emailConfigured, detail: data.emailConfigured ? "Илгээх боломжтой" : "Gmail эсвэл Resend тохиргоо шаардлагатай" },
-                      { label: "Хослол", ready: savedAssignmentsComplete && draftMatchesSaved, detail: savedAssignmentsComplete && draftMatchesSaved ? "Бүгд бүрэн хадгалагдсан" : "Бүх хослолыг хадгална уу" },
-                      { label: "Хувийн код", ready: missingDressCodes.length === 0 && participants.length > 0, detail: missingDressCodes.length ? `${missingDressCodes.length} хүний код дутуу` : "Бүх хүний код бэлэн" },
-                      { label: "Өнгө ба имэйл", ready: !missingDressColors && missingEmails.length === 0, detail: `${missingEmails.length} имэйл дутуу · ${missingDressColors ? "өнгө тохируулаагүй" : `${settings.dress.colors.length} өнгө`}` },
+                      { label: "Монита", ready: draftMatchesSaved, detail: savedAssignmentsComplete ? "Бүгд хадгалагдсан" : "Сонголтгүй хүнд хүлээгдэж байгааг мэдэгдэнэ" },
+                      { label: "Хувцаслах хос", ready: true, detail: `${DRESS_PAIRS.length} хос тохируулсан · хувийн код нэмэлтээр бичиж болно` },
+                      { label: "Имэйл", ready: emailCount > 0, detail: `${emailCount} хүнд илгээнэ · ${missingEmails.length} имэйлгүй хүнийг алгасана` },
                     ].map((item) => (
                       <div key={item.label} className="flex items-center gap-3 rounded-xl border border-white/[.06] bg-white/[.02] px-3 py-2.5">
                         <span className={`flex h-7 w-7 items-center justify-center rounded-full ${item.ready ? "bg-emerald-300/10 text-emerald-200" : "bg-amber-300/10 text-amber-100"}`}>{item.ready ? <Check className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}</span>
@@ -947,7 +941,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[.07] pt-4">
                     <div><StateBadge ready={allDetailsReady}>{allDetailsReady ? "Бүгд илгээхэд бэлэн" : `${readyRecipientCount}/${participants.length} хүн бэлэн`}</StateBadge><p className="mt-2 text-[11px] text-ivory/45">Илгээхэд бэлэн хүнд дангаар нь ч илгээж болно.</p></div>
                     <Button disabled={!allDetailsReady || sendingDetails} onClick={() => ask(
-                      `${participants.length} оролцогчид хувийн Монита болон арга хэмжээний мэдээллийг илгээх үү?`,
+                      `${emailCount} имэйлтэй оролцогчид Монита болон хамт хувцаслах хосын мэдээллийг илгээх үү?`,
                       () => { void sendFinalDetails(); },
                     )}>
                       <Mail className="h-4 w-4" />{sendingDetails ? "Илгээж байна..." : "Бүгдэд илгээх / шинэчлэх"}
@@ -972,7 +966,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium text-ivory">{person.name}</p>
                           <p className="mt-0.5 truncate text-[11px] text-ivory/45">{person.email ?? "Имэйл хаяг дутуу"}{savedMap[person.name] ? ` · Монита: ${savedMap[person.name]}` : " · Хослол хийгдээгүй"}</p>
-                          {!person.dressCode?.trim() && <p className="mt-1 text-[10px] text-amber-100">Хувийн хувцасны код дутуу</p>}
+                          <p className="mt-1 text-xs text-gold">Хувцаслах хос: {getDressPartner(person.name) ?? "Оноогоогүй"}</p>
                         </div>
                         <Button size="sm" variant={ready ? "outline" : "ghost"} disabled={!ready || !!sendingParticipant} onClick={() => void sendParticipantDetails(person)}>
                           <Mail className="h-4 w-4" />{sendingParticipant === person.name ? "Илгээж байна" : "Илгээх"}
@@ -1012,9 +1006,10 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
 
               <Card className="space-y-4">
                 <div>
-                  <h3 className="font-serif text-2xl text-gold">Хүн бүрийн хувийн код</h3>
-                  <p className="mt-1 text-sm text-ivory/55">Хувийн код имэйлд хамт илгээгдэнэ. Төлөвийг мөрийн хажуугаас хянаарай.</p>
+                  <h3 className="font-serif text-2xl text-gold">Хүн бүрийн хувцаслах хос ба хувийн код</h3>
+                  <p className="mt-1 text-sm text-ivory/55">Монита болон хамт хувцаслах хос имэйлд хамт илгээгдэнэ. Хостойгоо ярилцаж, хувцаслалтаа тохироод хос хувцастай ирээрэй.</p>
                 </div>
+                <div className="flex flex-wrap gap-2">{DRESS_PAIRS.map(([first, second]) => <span key={first} className="rounded-full border border-gold/25 bg-gold/[.06] px-3 py-2 text-sm text-gold">{first} · {second}</span>)}</div>
                 <div className="grid gap-2 lg:grid-cols-2">
                   {participants.map((person) => (
                     <div key={person.id} className="grid items-center gap-2 rounded-xl border border-white/[.06] bg-white/[.02] p-3 sm:grid-cols-[minmax(120px,.7fr)_minmax(180px,1.3fr)]">

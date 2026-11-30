@@ -11,7 +11,7 @@ import type { Dress } from "@/types";
 
 // Private link from the invitation email. The token is the secret that unlocks THIS person's Monita only.
 export default function PrivatePage({ params }: { params: { token: string } }) {
-  const [d, setD] = useState<{ name: string; monitaReleased: boolean; dress: Dress | null } | null>(null); const [err, setErr] = useState("");
+  const [d, setD] = useState<{ name: string; dressPartner: string | null; monitaReleased: boolean; dress: Dress | null } | null>(null); const [err, setErr] = useState("");
   useEffect(() => { api("/api/invite", { body: { token: params.token } }).then(setD).catch((e) => setErr(e.message)); }, [params.token]);
   return (
     <>
@@ -22,7 +22,7 @@ export default function PrivatePage({ params }: { params: { token: string } }) {
         {!d && !err && <Skeleton className="mt-16 h-64 w-full" />}
         {d && (<><Section title="Таны хувийн урилга"><PersonalizedInvitation name={d.name} dress={d.dress} /></Section>
           <DressCodeSection dress={d.dress} />
-          <Section title="Таны Монита хэн бол?"><MonitaReveal token={params.token} released={d.monitaReleased} /></Section></>)}
+          <Section title="Таны Монита хэн бол?"><MonitaReveal token={params.token} released={d.monitaReleased} dressPartner={d.dressPartner} /></Section></>)}
       </main>
     </>);
 }

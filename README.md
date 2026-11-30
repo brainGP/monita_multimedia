@@ -20,11 +20,11 @@ Next.js 14 (App Router) + TypeScript + Tailwind + shadcn/ui-style components + F
 
 ## Security model
 - Participants select their preloaded name, enter their own email, and set a password on first sign-in. Passwords are stored as scrypt hashes; sign-in only shows non-secret event info.
-- The organizer can send a personalized final email with the event time and place, each participant's Monita assignment, personal dress code, and event colors after completing those details.
+- The organizer can email participants their event time and place, saved Monita assignment, and separate clothing partner. Missing Monita assignments are explicitly marked as pending; personal dress codes and event colors are optional.
 - Participants' private Monita preferences and gender are visible only to the organizer. The organizer can assign partners manually or use the weighted random draw; the complete assignment map is stored in MongoDB and never sent as a list.
 - Organizers can add or remove participants while the wheel is open. Roster changes use a MongoDB transaction under the wheel lock (requires a replica set, such as Atlas). Removed names are cleared from preferences and exclusions. Existing draws are preserved where possible; affected draws and any additional pairs needed to let the remaining people finish are unlocked, preferring pairs that have not been spun. Those people must spin again. A roster change also turns off the final Monita release; review the updated pairs and resend any affected final emails before releasing again.
 - Preferences for names no longer in the participant list are omitted when loading or saving, so removed or renamed participants do not block continuing to the wheel.
-- A person sees their Monita only through their private link `/m/<token>` (token is emailed; only its SHA-256 hash is stored). Typing someone else's email cannot reveal their Monita.
+- A person sees their own saved Monita after signing in or through their released private link `/m/<token>` (token is emailed; only its SHA-256 hash is stored). Typing someone else's email cannot reveal their Monita.
 - Organizer area is protected by `ADMIN_PASSWORD` + signed httpOnly cookie, checked on every admin API route.
 - Rate limiting is in-memory (fine for one instance; use Upstash/Redis if you scale out).
 
@@ -48,3 +48,11 @@ Next.js 14 (App Router) + TypeScript + Tailwind + shadcn/ui-style components + F
 
 Do not copy development database credentials or local secrets into production. Use a separate Atlas database for Preview deployments to avoid test activity changing live participant data. The app uses MongoDB and server-side Node.js APIs, so it is not configured for static export or the Edge runtime.
 # monita_multimedia
+
+The event location uses `https://maps.app.goo.gl/9uGTZHLiXhERxitG7?g_st=ic` at `47.8155310,107.3135170`. The home map, invitation buttons, calendar, and future emails share this location in `config/event.ts`. Already sent emails retain their original content.
+
+## Хамт хувцаслах хос
+
+`config/dress-partners.ts` stores the seven clothing pairs and participant name aliases. Clothing partners are separate from the existing Monita gift assignments. The organizer clothing section lists the pairs. Both home page reveal controls and the private invitation reveal show the participant's own Monita and clothing partner, with a request to discuss and coordinate matching outfits.
+
+Signed-in participants can reveal an existing assignment directly; private token links retain the release requirement. Final emails include both names. Bulk sending targets participants with an email address; personal clothing codes and global colors are optional. If a Monita assignment is absent, the email explicitly says it has not been saved yet; sending never creates or changes a gift assignment. Санжаа is a separate person absent from the current roster; Жагаанаа's clothing partner is still shown as Санжаа. No clothing partner has been assigned to Шинээ.

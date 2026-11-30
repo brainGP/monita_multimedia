@@ -1,10 +1,8 @@
 "use client";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import Image from "next/image";
-import { Calendar as CalIcon, Clock, Copy, ExternalLink, MapPin } from "lucide-react";
+import { Calendar as CalIcon, Clock, Copy, MapPin } from "lucide-react";
 import { EVENT, fmtMoney } from "@/config/event";
-import locationImage from "@/lib/images/IMG_8801.JPG";
 import { cn, hue, initials } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,12 +58,11 @@ export function LocationPreview({ photos }: { photos: string[] }) {
   return (
     <Section title="Хаана?">
       <Card className="mx-auto max-w-3xl text-center">
-        <Image src={locationImage} alt={L.name} priority sizes="(max-width: 768px) 100vw, 768px" className="mt-5 max-h-[560px] w-full rounded-md object-cover" />
+        <p className="font-serif text-2xl text-gold">{L.name}</p>
         {photos.length > 0 && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{photos.map((u) => <img key={u} src={u} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-md object-cover" />)}</div>}
         <div className="mt-5 overflow-hidden rounded-md"><iframe title="map" loading="lazy" className="h-56 w-full border-0" src={`https://maps.google.com/maps?q=${L.lat},${L.lng}&z=15&output=embed`} /></div>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Button asChild><a href={L.mapUrl} target="_blank" rel="noopener noreferrer"><MapPin className="h-4 w-4" />Байршил харах</a></Button>
-          <Button variant="outline" asChild><a href={L.facebookUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Амралтын газрын мэдээлэл</a></Button>
         </div>
       </Card>
     </Section>);

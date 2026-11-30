@@ -65,6 +65,7 @@ export default function Home() {
                     initialWants={ev.me.monitaWants}
                     initialAvoids={ev.me.monitaAvoids}
                     initialAssignedReceiver={ev.me.monitaReceiver}
+                    dressPartner={ev.me.dressPartner}
                     released={ev.flags.monitaReleased || ev.me.monitaAssigned}
                   />
                 } />
@@ -73,7 +74,7 @@ export default function Home() {
                 <ExpenseBreakdown payment={ev.payment} other={ev.otherExpenses} /><ParticipantGrid list={ev.participants} />
                 <Section title="Таны хувийн урилга">{ev.flags.invitationsPublished ? <p className="mx-auto max-w-md text-center text-ivory/80">Таны хувийн урилгыг бүртгүүлсэн имэйл хаяг руу тань илгээсэн. Имэйл доторх хувийн холбоосоор урилга болон Монитагаа нээнэ үү.</p> : <SealedEnvelope />}</Section>
                 <DressCodeSection dress={ev.dress} personalDressCode={ev.me.dressCode} />
-                <Section title="Таны Монита хэн бол?"><MonitaReveal released={ev.flags.monitaReleased} /></Section>
+                <Section title="Таны Монита хэн бол?"><MonitaReveal released={ev.flags.monitaReleased || ev.me.monitaAssigned} dressPartner={ev.me.dressPartner} /></Section>
               </>)}
           </motion.div>
         </AnimatePresence>

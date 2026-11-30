@@ -1,4 +1,5 @@
 import { cols, getSettings } from "@/lib/db";
+import { getDressPartner } from "@/config/dress-partners";
 import { sha, limited } from "@/lib/auth";
 import { ok, fail, publicErr } from "@/lib/http";
 
@@ -11,6 +12,6 @@ export async function POST(req: Request) {
     const p = await participants.findOne({ tokenHash: sha(token) });
     const s = await getSettings();
     if (!p || !s.invitationsPublished) return fail("Холбоос буруу эсвэл хүчингүй болсон байна.", 404);
-    return ok({ name: p.name, monitaReleased: s.monitaReleased, revealed: !!p.revealedAt, dress: s.dressPublished ? s.dress : null });
+    return ok({ name: p.name, dressPartner: getDressPartner(p.name), monitaReleased: s.monitaReleased, revealed: !!p.revealedAt, dress: s.dressPublished ? s.dress : null });
   } catch (e) { return publicErr(e); }
 }

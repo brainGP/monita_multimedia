@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getDressPartner } from "@/config/dress-partners";
 import { EVENT } from "@/config/event";
 import { cols, getSettings } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
@@ -20,36 +21,22 @@ export async function POST(req: Request) {
 
     const selected = body.data.participantId
       ? list.filter((person) => String(person._id) === body.data.participantId)
-      : list;
+      : list.filter((person) => person.email?.trim());
     if (body.data.participantId && selected.length === 0) return fail("Оролцогч олдсонгүй.", 404);
+    if (!selected.length) return fail("Имэйлтэй оролцогч алга байна.", 409);
 
     const missingEmails = selected.filter((person) => !person.email);
     if (missingEmails.length) {
       return fail(`Имэйл хаяг дутуу оролцогч: ${missingEmails.map((person) => person.name).join(", ")}`, 409);
     }
 
-    if (!settings.dress.colors.length) return fail("Хувцасны өнгөний мэдээллийг эхлээд тохируулна уу.", 409);
-    const missingDressCodes = selected.filter((person) => !person.dressCode?.trim());
-    if (missingDressCodes.length) {
-      return fail(`Хувийн хувцасны код дутуу оролцогч: ${missingDressCodes.map((person) => person.name).join(", ")}`, 409);
-    }
-
     const saved = await assignments.findOne({ _id: "main" });
     const names = list.map((person) => person.name);
-    const map = saved?.map;
-    const receivers = map ? Object.values(map) : [];
-    if (!map || selected.some((person) =>
-      !map[person.name] || !names.includes(map[person.name]) || map[person.name] === person.name,
+    const map = saved?.map ?? {};
+    if (selected.some((person) =>
+      map[person.name] && (!names.includes(map[person.name]) || map[person.name] === person.name),
     )) {
       return fail("Илгээхийн өмнө тухайн оролцогчийн Монита хослолыг хадгална уу.", 409);
-    }
-    if (!body.data.participantId &&
-        (Object.keys(map).length !== names.length ||
-         names.some((name) => !(name in map)) ||
-         receivers.length !== names.length ||
-         new Set(receivers).size !== names.length ||
-         names.some((name) => !names.includes(map[name]) || map[name] === name))) {
-      return fail("Бүгдэд илгээхийн өмнө бүх Монита хослолыг бүрэн хадгална уу.", 409);
     }
 
     const dateFormat = new Intl.DateTimeFormat("mn-MN", {
@@ -68,13 +55,14 @@ export async function POST(req: Request) {
           date,
           location: EVENT.location.name,
           mapUrl: EVENT.location.mapUrl,
-          monita: map[person.name],
+          monita: map[person.name] ?? "Монита сонголт хараахан хадгалагдаагүй байна. Сайт руугаа нэвтэрч шалгаарай.",
+          dressPartner: getDressPartner(person.name),
           dressTheme: settings.dress.theme,
           dressDescription: settings.dress.description,
           colors: settings.dress.colors,
           clothing: settings.dress.clothing,
           accessories: settings.dress.accessories,
-          personalDressCode: person.dressCode!,
+          personalDressCode: person.dressCode ?? "",
         });
         if (delivered) sent++;
         else failedNames.push(person.name);

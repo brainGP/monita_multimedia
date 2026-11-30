@@ -1,13 +1,14 @@
 "use client";
 
+import { DressPartner } from "./DressPartner";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Eye, EyeOff, Gift, Sparkles } from "lucide-react";
 import { goldConfetti } from "@/components/animations/confetti";
 import { Button } from "@/components/ui/button";
 
-export function MonitaAssignmentReveal({ receiver }: { receiver: string }) {
-  const [revealed, setRevealed] = useState(false);
+export function MonitaAssignmentReveal({ receiver, dressPartner }: { receiver: string; dressPartner?: string | null }) {
+  const [revealed, setRevealed] = useState(true);
 
   const toggleReveal = () => {
     const next = !revealed;
@@ -21,7 +22,7 @@ export function MonitaAssignmentReveal({ receiver }: { receiver: string }) {
         <Gift className="h-5 w-5" />
       </span>
       <h3 className="font-serif text-2xl text-gold">Таны Монита хослол тогтсон</h3>
-      <p className="mt-2 text-sm text-ivory/70">Нэрийг нууцалсан. Товчийг дарж Монитагаа хараарай.</p>
+      <p className="mt-2 text-sm text-ivory/70">Таны Монита болон хамт хувцаслах хосын мэдээлэл.</p>
 
       <AnimatePresence mode="wait">
         {revealed && (
@@ -39,6 +40,7 @@ export function MonitaAssignmentReveal({ receiver }: { receiver: string }) {
             <p className="mt-2 text-sm text-ivory/70">Таны Монита бол</p>
             <p className="mt-1 font-serif text-3xl text-gold">{receiver}</p>
             <p className="mt-2 text-xs text-ivory/60">Монитагаа нууцлаарай.</p>
+            <DressPartner partner={dressPartner} />
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,9 +1,10 @@
+import { DRESS_PARTNER_MESSAGE } from "../config/dress-partners";
 import nodemailer from "nodemailer";
 
 const getGmailCredentials = () => {
   const user = process.env.GMAIL_USER?.trim();
   const password = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
-  return user && password ? { user, password } : null;
+  return user && password ? { user, pass: password } : null;
 };
 
 const resendConfigured = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
@@ -56,6 +57,7 @@ export async function sendEventDetails(to: string, details: {
   location: string;
   mapUrl: string;
   monita: string;
+  dressPartner: string | null;
   dressTheme: string;
   dressDescription: string;
   colors: string[];
@@ -85,9 +87,10 @@ export async function sendEventDetails(to: string, details: {
   <tr><td align="center" style="padding:22px 18px;border:1px solid #76623a;border-radius:16px;background:#211e18">
   <div style="color:#d9c99e;font-size:12px;letter-spacing:.16em">ТАНЫ МОНИТА</div>
   <div style="margin-top:8px;color:#f3d58f;font-family:Georgia,serif;font-size:27px">${escapeHtml(details.monita)}</div>
-  <p style="margin:9px 0 0;color:#d5d0c4;font-size:13px">Хосоо нууцалж, бэлгээ бэлдээрэй.</p></td></tr>
+  <p style="margin:9px 0 0;color:#d5d0c4;font-size:13px">Монитагаа нууцалж, бэлгээ бэлдээрэй.</p></td></tr>
+  ${details.dressPartner ? `<tr><td style="padding:22px 18px;border:1px solid #76623a;border-radius:16px;background:#172231;text-align:center"><div style="color:#d9c99e;font-size:13px">ХАМТ ХУВЦАСЛАХ ХОС</div><div style="margin-top:8px;color:#f3d58f;font-family:Georgia,serif;font-size:27px">${escapeHtml(details.dressPartner)}</div><p style="color:#d5d0c4;font-size:14px;line-height:1.7">${DRESS_PARTNER_MESSAGE}</p></td></tr>` : ""}
   <tr><td style="padding:22px 2px 6px"><h2 style="margin:0 0 12px;color:#e8c477;font-family:Georgia,serif;font-size:21px">Таны хувцаслалт</h2>
-  <p style="margin:0 0 8px;color:#fff8e7;font-size:14px;line-height:1.7"><b>Хувийн код:</b> ${escapeHtml(details.personalDressCode)}</p>
+  ${details.personalDressCode ? `<p style="margin:0 0 8px;color:#fff8e7;font-size:14px;line-height:1.7"><b>Хувийн код:</b> ${escapeHtml(details.personalDressCode)}</p>` : ""}
   ${details.dressTheme ? `<p style="margin:0 0 8px;color:#fff8e7;font-size:14px;line-height:1.7"><b>Сэдэв:</b> ${escapeHtml(details.dressTheme)}</p>` : ""}
   ${details.dressDescription ? `<p style="margin:0 0 8px;color:#d5d0c4;font-size:13px;line-height:1.7">${escapeHtml(details.dressDescription)}</p>` : ""}
   <p style="margin:0 0 5px;color:#d5d0c4;font-size:13px">Өнгөний сонголт</p><div>${colors}</div>

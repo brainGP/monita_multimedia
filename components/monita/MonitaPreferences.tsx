@@ -16,9 +16,10 @@ type Props = {
   initialAvoids: string[];
   initialAssignedReceiver: string | null;
   released: boolean;
+  dressPartner?: string | null;
 };
 
-export function MonitaPreferences({ participants, initialWants, initialAvoids, initialAssignedReceiver, released }: Props) {
+export function MonitaPreferences({ participants, initialWants, initialAvoids, initialAssignedReceiver, released, dressPartner }: Props) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"preferences" | "wheel">("preferences");
   const [wants, setWants] = useState(initialWants);
@@ -68,7 +69,7 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, i
     <>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Button onClick={() => { setOpen(true); setStep("preferences"); setMessage(""); }}>
-          <Heart className="h-4 w-4" />{saved ? "Жагсаалтаа засах" : "ЭНИЙГ БӨГЛӨ"}
+          <Heart className="h-4 w-4" />{assignedReceiver || locked ? "Монита харах" : saved ? "Жагсаалтаа засах" : "ЭНИЙГ БӨГЛӨ"}
         </Button>
         {!open && message && <span className="text-sm text-gold" role="status"><Check className="mr-1 inline h-4 w-4" />{message}</span>}
       </div>
@@ -96,9 +97,9 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, i
                   <div className="flex items-start gap-3">
                     <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold/30 bg-gold/10 text-gold sm:h-11 sm:w-11"><Heart className="h-5 w-5" /></span>
                     <div>
-                      <h2 id="monita-preferences-title" className="font-serif text-2xl text-gold sm:text-3xl">{step === "wheel" ? "Таны Монита хүрд" : "Монитагаа сонгох"}</h2>
+                      <h2 id="monita-preferences-title" className="font-serif text-2xl text-gold sm:text-3xl">{locked ? "Таны Монита ба хувцаслах хос" : step === "wheel" ? "Таны Монита хүрд" : "Монитагаа сонгох"}</h2>
                       <p className="mt-1 text-sm leading-relaxed text-ivory/65">
-                        {step === "wheel" ? "Хүрдний голд товшиж албан ёсны Монита-гаа сонгоорой." : "Өөрт таалагддаг болон таалагддаггүй хүмүүсээ сонгоно уу."}
+                        {locked ? "Монита болон хамт хувцаслах хосоо эндээс хараарай." : step === "wheel" ? "Хүрдний голд товшиж албан ёсны Монита-гаа сонгоорой." : "Өөрт таалагддаг болон таалагддаггүй хүмүүсээ сонгоно уу."}
                       </p>
                       {step === "wheel" && <p className="mt-2 text-xs text-ivory/50">Таалагдсан хүн алтлаг, хүсэхгүй хүн улаан өнгөөр харагдана. Улаан хүн сугалаанд орохгүй.</p>}
                     </div>
@@ -109,7 +110,7 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, i
                   {step === "wheel" ? (
                     <div className="space-y-4">
                       {released && assignedReceiver ? (
-                        <MonitaAssignmentReveal receiver={assignedReceiver} />
+                        <MonitaAssignmentReveal receiver={assignedReceiver} dressPartner={dressPartner} />
                       ) : released && !wheelComplete ? (
                         <p className="rounded-2xl border border-gold/20 bg-gold/[.06] p-5 text-center text-sm text-ivory/80">
                           Таны хослол аль хэдийн тогтсон байна. Монита нээгдэхэд үр дүнгээ хараарай.
@@ -132,7 +133,7 @@ export function MonitaPreferences({ participants, initialWants, initialAvoids, i
                     </div>
                   ) : locked ? (
                     assignedReceiver
-                      ? <MonitaAssignmentReveal receiver={assignedReceiver} />
+                      ? <MonitaAssignmentReveal receiver={assignedReceiver} dressPartner={dressPartner} />
                       : <div className="rounded-2xl border border-gold/20 bg-gold/[.06] p-5 text-sm text-ivory/80">
                           Таны Монита хослол тогтсон тул сонголтоо өөрчлөх боломжгүй.
                         </div>
